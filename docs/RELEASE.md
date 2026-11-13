@@ -72,32 +72,120 @@ the tagged RC.
   ```
 - [x] Public documentation contains no private topology or maintainer-only
   operational state.
-  Pass: tracked-tree grep for owner paths, internal identifiers and house
-  terms (plus F1's per-file scan of the dirty-doc set before commit)
+  Pass: `git ls-files | xargs grep -l` for owner paths, internal issue
+  identifiers and house terms
   Host: release machine (macOS arm64)
-  Commit: `438f96b`
+  Commit: `1ff8067`
   Date: 2026-11-13
   ```
-  no matches in tracked files (only untracked __pycache__ bytecode matched)
+  only hit: tools/judge rubric template's literal TODO(patron) markers —
+  a shipped template placeholder asserted by tests/test_judge.py
+  ```
+- [x] Rendered-markdown sanitization holds against a standard payload set.
+  Pass: node harness loading the exact vendored `marked.min.js` +
+  `purify.min.js`, piped through the same `purifyHtml` config as
+  `kettle/static/index.html`
+  Host: release machine (macOS arm64)
+  Commit: `438f96b` (vendored pins)
+  Date: 2026-11-13
+  ```
+  16 payloads (12 classic + 4 extras) through the vendored pipeline:
+  0 script vectors survive, direct or via marked; all on* handlers stripped
   ```
 
 ## Python package
 
-- [ ] Build sdist and wheel from a clean tagged tree. (no tag — the tag is the maintainer's; rehearsal build at `e0a08b7` produced `kettle-0.2.0.tar.gz` + `kettle-0.2.0-py3-none-any.whl`, rehearsal logs sit with the maintainer; rebuild at final RC HEAD queued)
-- [ ] Audit package contents for `static/`, kits, notices, and accidental local
-  files. (rehearsal at `e0a08b7`: wheel 28 static + 31 kits entries, sdist 30 + 37, no `.coverage`, `.local` or `intel` entries — rehearsal logs sit with the maintainer; rerun at final RC HEAD queued)
-- [ ] Install the wheel in a clean virtual environment without the source tree
-  on `sys.path`. (rehearsal at `e0a08b7`: clean venv, `kettle_contract.core_version() == kettle.__version__`, bundled resources readable — rehearsal logs sit with the maintainer; rerun at final RC HEAD queued)
-- [ ] Run `kettle doctor`, `kettle --help`, and a loopback ping. (rehearsal at `e0a08b7`: all three green; ephemeral-port `/api/ping` returned version 0.2.0, API 0, desk schema 0 — rehearsal logs sit with the maintainer; rerun at final RC HEAD queued)
-- [ ] Verify both canonical commands and any promised legacy aliases. (rehearsal at `e0a08b7`: all `[project.scripts]` aliases resolve in the venv — rehearsal logs sit with the maintainer; rerun at final RC HEAD queued)
+- [x] Build sdist and wheel from a clean tree. (real tag remains the maintainer's;
+  the path was proven twice: a throwaway tag inside a `git clone --local` copy at
+  `700f7c1`, and a `git archive` build of `1ff8067`)
+  Pass: `git archive --format=tar.gz -o kettle-rc.tar.gz 1ff8067` → unpack → `python -m build`
+  Host: release machine (macOS arm64)
+  Commit: `1ff8067`
+  Date: 2026-11-13
+  ```
+  Successfully built kettle-0.2.0.tar.gz and kettle-0.2.0-py3-none-any.whl
+  ```
+- [x] Audit package contents for `static/`, kits, notices, and accidental local
+  files.
+  Pass: `zipfile namelist()` on the `1ff8067` wheel
+  Host: release machine (macOS arm64)
+  Commit: `1ff8067`
+  Date: 2026-11-13
+  ```
+  static=28 kits=31
+  FORBIDDEN: none
+  ```
+- [x] Install the wheel in a clean virtual environment without the source tree
+  on `sys.path`.
+  Pass: `python3 -m venv wv && wv/bin/pip install dist/kettle-0.2.0-py3-none-any.whl`
+  Host: release machine (macOS arm64)
+  Commit: `1ff8067`
+  Date: 2026-11-13
+  ```
+  import kettle -> .../wv/lib/python3.15/site-packages/kettle/__init__.py
+  ```
+- [x] Run `kettle doctor`, `kettle --help`, and a loopback ping.
+  Pass: wheel venv, neutral cwd
+  Host: release machine (macOS arm64)
+  Commit: `1ff8067`
+  Date: 2026-11-13
+  ```
+  kettle 0.2.0 (api 0, desk schema 0)
+  doctor: all checks green
+  ```
+  (`doctor` first reported a stale discovery record left by a sprint test
+  server killed with SIGKILL; deleting `~/.cache/kettle/server.json` — per-boot
+  state — returned all checks green.)
+- [x] Verify both canonical commands and any promised legacy aliases.
+  Pass: `[project.scripts]` aliases (`kettle`, `kettle-web`) resolve in the wheel
+  venv — same install as the doctor run above.
+- [x] Run the scripted stranger sitting against the installed wheel.
+  Pass: `wv/bin/python /tmp/stranger_sitting.py` (script copied out of the tree;
+  `import kettle` resolved to the wheel's site-packages; cwd outside the repo)
+  Host: release machine (macOS arm64)
+  Commit: `1ff8067`
+  Date: 2026-11-13
+  ```
+  STRANGER OK approve — e-alpha bookmarked; tree hash unchanged; egress empty
+  STRANGER OK sweep — e-alpha archived; comment consumed
+  STRANGER OK close — desk reads founded; .kettle only
+  ```
 - [ ] Test the oldest supported Python and a current Python on macOS and Linux. (rehearsal at `e0a08b7`: python3.14 leg PASS, python3.15.2 primary PASS — rehearsal logs sit with the maintainer; python3.11 absent on this machine → held; Linux leg runs in CI after push — maintainer's)
 
 ## Manual behavior
 
-- [ ] Register a clean project. (scripted stranger sitting — rehearsal exit 0 at `e0a08b7`, `STRANGER OK register`; final-HEAD rerun queued — script changed at `6e163b4`)
-- [ ] Complete founding and inspect the generated Desk. (rehearsal exit 0 at `e0a08b7`, `STRANGER OK found — 3 content entries`; final-HEAD rerun queued)
-- [ ] Review, comment, approve, and sweep one entry. (rehearsal exit 0 at `e0a08b7`, `STRANGER OK comment` / `STRANGER OK sweep`; final-HEAD rerun queued)
-- [ ] Confirm approval alone did not apply or transmit work. (rehearsal exit 0 at `e0a08b7`, `STRANGER OK approve — e-alpha bookmarked; tree hash unchanged; egress empty`; final-HEAD rerun queued)
+- [x] Register a clean project; complete founding and inspect the generated Desk.
+  Pass: `python3 tools/stranger_sitting.py`
+  Host: release machine (macOS arm64)
+  Commit: `1ff8067`
+  Date: 2026-11-13
+  ```
+  STRANGER OK register — project=stranger
+  STRANGER OK interview
+  STRANGER OK propose
+  STRANGER OK found — 3 content entries
+  STRANGER OK close — desk reads founded; .kettle only
+  ```
+- [x] Review, comment, approve, and sweep one entry.
+  Pass: `python3 tools/stranger_sitting.py` (same run)
+  Host: release machine (macOS arm64)
+  Commit: `1ff8067`
+  Date: 2026-11-13
+  ```
+  STRANGER OK comment
+  STRANGER OK approve — e-alpha bookmarked
+  STRANGER OK sweep — e-alpha archived; comment consumed
+  ```
+- [x] Confirm approval alone did not apply or transmit work.
+  Pass: `python3 tools/stranger_sitting.py` (same run)
+  Host: release machine (macOS arm64)
+  Commit: `1ff8067`
+  Date: 2026-11-13
+  ```
+  STRANGER OK approve — e-alpha bookmarked; tree hash unchanged; egress empty
+  ```
+  (Scope: unchanged regular-file bytes outside the desk and no staged outbound
+  memo — the script does not observe live sockets.)
 - [x] Confirm legacy registry and `.setsweep/` fallback do not create split
   writable state.
   Pass: `python3 tools/stranger_setsweep.py`
@@ -118,7 +206,14 @@ the tagged RC.
   beside `.setsweep/` — a real split. `register_project` now seeds through
   `desk_dir()`; a relative `root` like `.` is stored resolved so the desk
   cannot drift with the caller's cwd.)
-- [ ] Inspect staged egress and verify no outward transmission occurred. (rehearsal exit 0 at `e0a08b7`, egress staging asserted empty at approve; final-HEAD rerun queued)
+- [x] Inspect staged egress and verify no outward transmission occurred.
+  Pass: `python3 tools/stranger_sitting.py` (same run, and the wheel run)
+  Host: release machine (macOS arm64)
+  Commit: `1ff8067`
+  Date: 2026-11-13
+  ```
+  STRANGER OK approve — e-alpha bookmarked; tree hash unchanged; egress empty
+  ```
 
 Kettle has no phone-home analytics. Release evidence is local test output,
 package contents, and an explicit dogfood record.

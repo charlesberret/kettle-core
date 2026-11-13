@@ -11,6 +11,10 @@ and Desk schema have their own integer contract versions.
   job running `python3 tools/check_family.py --require-clean` across sibling checkouts
   of `kettle-core`, `kettle-desktop`, and `kettle-vscode`. Missing checkouts or
   incompatible contracts fail loudly. Unit coverage added in `tests/test_check_family.py`.
+- **Contract-integers gate.** `tools/check_contract.py` asserts `API_VERSION`
+  and `DESK_SCHEMA_VERSION` agree across `kettle/kettle_contract.py`,
+  `identity()`, `/api/ping`, and the `API.md` contract text; it fails on a
+  contradicting integer or absent contract text. Run in CI.
 - **Vendored statics pin check.** `tools/vendored-pins.json` pins the shipped
   `purify.min.js` and `marked.min.js` by version and sha256, and
   `tools/check_vendored.py` verifies file hash, header version, and the
@@ -237,6 +241,13 @@ and Desk schema have their own integer contract versions.
 - **API 0, desk schema 0, no compatibility change.** The API and Desk-schema contract
   integers defined in `kettle/kettle_contract.py` remain unchanged at `0`.
 - Existing `.setsweep/` Desks are used in place when no `.kettle/` Desk exists.
+- Registering a project whose folder already carries only a `.setsweep/` desk
+  adopts that desk in place; `register` no longer creates a parallel `.kettle/`
+  beside it (previously this produced split writable state, which `doctor`
+  reports as FAIL and `kettle migrate` refuses).
+- Project roots registered as relative paths (e.g. `kettle projects register .`)
+  are stored resolved to absolute paths, so later commands run from any cwd
+  reach the same desk. `~`-form and absolute roots are stored as given.
 - Existing Setsweep user registries remain discoverable without creating split
   state.
 - `setsweep` and `setsweep-watch` remain console-script aliases that call the
