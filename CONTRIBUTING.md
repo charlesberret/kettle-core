@@ -40,6 +40,9 @@ contract backward-compatible, and advance viewport compatibility manifests after
 
 - Prefer small, reviewable diffs with a clear “why.”
 - Add or extend tests when you touch contracts, founding, or ritual routes.
+- Run `python3 tools/check_family.py` for status and compatibility checks across sibling checkouts.
+- Run `python3 tools/check_vendored.py` to verify vendored static assets against pins (add `--osv` for advisory checks).
+- Run `python3 tools/stranger_sitting.py` to walk a full stranger sitting against a stub curator on an isolated desk.
 - Do not store API keys; do not broaden the network surface without a brief.
 - Match existing tone in kits and UI copy (`kettle/static/ui-copy.json` is core-owned).
 
