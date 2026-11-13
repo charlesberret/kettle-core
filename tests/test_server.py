@@ -1273,12 +1273,12 @@ class EndpointTests(ServerFixture):
             for k, v in _auth_headers({"Content-Type": "application/json"}).items():
                 req2.add_header(k, v)
             with urllib.request.urlopen(req2, timeout=10) as r2:
-                r2.read()
+                body2 = r2.read().decode()
             self.assertEqual(server.load_interview(self.proj())["status"], "founded")
-            self.assertFalse((server.desk_dir(self.proj()) / "founding-answers.md").exists())
-            pending = [e for e in server.load_queue(self.proj())["entries"]
-                       if e.get("status") == "pending"]
-            self.assertTrue(pending[0]["path"].endswith("alpha.md"))
+            # filed charter + content entries make mark_founded_if_filed
+            # short-circuit the turn — the curator stub never runs
+            self.assertIn("already has files lined up", body2)
+            self.assertNotIn("hello", body2)
         finally:
             server.CLAUDE = saved
 
