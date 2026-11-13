@@ -4,50 +4,89 @@ The family-wide release definition lives in the
 [Kettle product home](https://github.com/charlesberret/kettle/blob/main/docs/reference/release-gates.md).
 This checklist covers the core artifact.
 
+Each Pass block names the commit the evidence ran against. Anything checked
+before the final release-candidate HEAD is rehearsal evidence and is rerun at
+the tagged RC.
+
 ## Source release
 
 - [x] `python3 -m pytest` passes serially.
-  Pass: `python3 -m pytest -q --tb=line`
-  Host: release machine (macOS arm64)
+  Pass: `.venv/bin/python -m pytest -q --tb=line` (editable install, matching CI's `pip install -e '.[dev]'`)
+  Host: release machine (macOS arm64), clean worktree
+  Commit: `6e163b4`
   Date: 2026-11-13
   ```
-  797 passed, 127 subtests passed in 157.29s (0:02:37)
-  EXIT:0
+  811 passed, 1 skipped, 127 subtests passed in 152.11s (0:02:32)
   ```
-- [ ] `python3 tools/check_family.py --require-clean` passes with supported
-  adapter checkouts. (needs clean tree — local core tree dirty during sprint; CI family job runs on push)
+  A bare checkout without dist metadata fails
+  `test_install_doctor_green_when_one_install_loads`; that is the install
+  check working, not a code bug — CI installs editable first.
+- [x] `python3 tools/check_family.py --require-clean` passes with supported
+  adapter checkouts.
+  Pass: `python3 tools/check_family.py --require-clean --desktop <kettle-desktop> --vscode <kettle-vscode>`
+  Host: release machine (macOS arm64), clean worktree (core detached, clean; both
+  siblings clean)
+  Commit: `6e163b4`
+  Date: 2026-11-13
+  ```
+  contracts core(api=0, desk=0)
+    desktop  api=[0], desk=[0] => compatible
+    vscode   api=[0], desk=[0] => compatible
+  exit=0
+  ```
+  Note: the checker exits 2 with no sibling checkouts beside it — by design;
+  the CI `family` job provides them.
 - [x] `git diff --check` is clean.
   Pass: `git diff --check`
   Host: release machine (macOS arm64)
+  Commit: `438f96b`
   Date: 2026-11-13
   ```
   (clean, exit 0)
   ```
-- [ ] `kettle/kettle_contract.py` matches the documented API and Desk behavior. (contract integers API_VERSION = 0 and DESK_SCHEMA_VERSION = 0 match API.md; formal contract check queued at integrate)
-- [ ] The changelog names compatibility, migration, and security changes. (names API 0/desk schema 0 compatibility, kettle migrate/legacy fallback, and folder agent-config isolation/peer check/symlink security; formal review pass at integrate)
-- [ ] Public documentation contains no private topology or maintainer-only
-  operational state. (public-surface scan verified by F1; pending commit verification)
+- [ ] `kettle/kettle_contract.py` matches the documented API and Desk behavior. (integers API_VERSION = 0 / DESK_SCHEMA_VERSION = 0 verified against API.md by route-table pass; formal re-check queued after the API.md rewrite lands, at integrate)
+- [x] The changelog names compatibility, migration, and security changes.
+  Pass: read of `CHANGELOG.md` Unreleased section
+  Host: release machine (macOS arm64)
+  Commit: `438f96b` (section reworked at `b88fa71`)
+  Date: 2026-11-13
+  ```
+  § Compatibility: "API 0, desk schema 0, no compatibility change"
+  § `kettle migrate`: dry-run-first migration of .setsweep/ desks → .kettle/
+  § Security subsection: folder agent-config isolation, peer check, symlink
+    checks (carried under Changed → Security)
+  ```
+- [x] Public documentation contains no private topology or maintainer-only
+  operational state.
+  Pass: tracked-tree grep for owner paths, internal identifiers and house
+  terms (plus F1's per-file scan of the dirty-doc set before commit)
+  Host: release machine (macOS arm64)
+  Commit: `438f96b`
+  Date: 2026-11-13
+  ```
+  no matches in tracked files (only untracked __pycache__ bytecode matched)
+  ```
 
 ## Python package
 
-- [ ] Build sdist and wheel from a clean tagged tree. (needs a tagged tree — tag is the maintainer's)
+- [ ] Build sdist and wheel from a clean tagged tree. (no tag — the tag is the maintainer's; rehearsal build at `e0a08b7` produced `kettle-0.2.0.tar.gz` + `kettle-0.2.0-py3-none-any.whl`, rehearsal logs sit with the maintainer; rebuild at final RC HEAD queued)
 - [ ] Audit package contents for `static/`, kits, notices, and accidental local
-  files. (needs the wheel build queued at integrate)
+  files. (rehearsal at `e0a08b7`: wheel 28 static + 31 kits entries, sdist 30 + 37, no `.coverage`, `.local` or `intel` entries — rehearsal logs sit with the maintainer; rerun at final RC HEAD queued)
 - [ ] Install the wheel in a clean virtual environment without the source tree
-  on `sys.path`. (needs the wheel build queued at integrate)
-- [ ] Run `kettle doctor`, `kettle --help`, and a loopback ping. (needs the clean-venv wheel install queued at integrate)
-- [ ] Verify both canonical commands and any promised legacy aliases. (needs the clean-venv wheel install queued at integrate)
-- [ ] Test the oldest supported Python and a current Python on macOS and Linux. (Linux leg runs in CI after push; Python 3.11 and 3.14 macOS legs queued at integrate)
+  on `sys.path`. (rehearsal at `e0a08b7`: clean venv, `kettle_contract.core_version() == kettle.__version__`, bundled resources readable — rehearsal logs sit with the maintainer; rerun at final RC HEAD queued)
+- [ ] Run `kettle doctor`, `kettle --help`, and a loopback ping. (rehearsal at `e0a08b7`: all three green; ephemeral-port `/api/ping` returned version 0.2.0, API 0, desk schema 0 — rehearsal logs sit with the maintainer; rerun at final RC HEAD queued)
+- [ ] Verify both canonical commands and any promised legacy aliases. (rehearsal at `e0a08b7`: all `[project.scripts]` aliases resolve in the venv — rehearsal logs sit with the maintainer; rerun at final RC HEAD queued)
+- [ ] Test the oldest supported Python and a current Python on macOS and Linux. (rehearsal at `e0a08b7`: python3.14 leg PASS, python3.15.2 primary PASS — rehearsal logs sit with the maintainer; python3.11 absent on this machine → held; Linux leg runs in CI after push — maintainer's)
 
 ## Manual behavior
 
-- [ ] Register a clean project. (needs the stranger sitting script queued for end-to-end #1 at 14:55)
-- [ ] Complete founding and inspect the generated Desk. (needs the stranger sitting script queued for end-to-end #1 at 14:55)
-- [ ] Review, comment, approve, and sweep one entry. (needs the stranger sitting script queued for end-to-end #1 at 14:55)
-- [ ] Confirm approval alone did not apply or transmit work. (needs the stranger sitting script queued for end-to-end #1 at 14:55)
+- [ ] Register a clean project. (scripted stranger sitting — rehearsal exit 0 at `e0a08b7`, `STRANGER OK register`; final-HEAD rerun queued — script changed at `6e163b4`)
+- [ ] Complete founding and inspect the generated Desk. (rehearsal exit 0 at `e0a08b7`, `STRANGER OK found — 3 content entries`; final-HEAD rerun queued)
+- [ ] Review, comment, approve, and sweep one entry. (rehearsal exit 0 at `e0a08b7`, `STRANGER OK comment` / `STRANGER OK sweep`; final-HEAD rerun queued)
+- [ ] Confirm approval alone did not apply or transmit work. (rehearsal exit 0 at `e0a08b7`, `STRANGER OK approve — e-alpha bookmarked; tree hash unchanged; egress empty`; final-HEAD rerun queued)
 - [ ] Confirm legacy registry and `.setsweep/` fallback do not create split
-  writable state. (needs the second stranger scenario queued at integrate)
-- [ ] Inspect staged egress and verify no outward transmission occurred. (needs the stranger sitting script queued for end-to-end #1 at 14:55)
+  writable state. (rehearsal asserts no `.setsweep/` is written during a fresh sitting — `STRANGER OK close — desk reads founded; .kettle only` at `e0a08b7`; the dedicated legacy-desk scenario is queued)
+- [ ] Inspect staged egress and verify no outward transmission occurred. (rehearsal exit 0 at `e0a08b7`, egress staging asserted empty at approve; final-HEAD rerun queued)
 
 Kettle has no phone-home analytics. Release evidence is local test output,
 package contents, and an explicit dogfood record.
