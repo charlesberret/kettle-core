@@ -4445,7 +4445,8 @@ function setMode(m){
 
 /* Allowlist sanitizer for rendered markdown (brief 09). DOMPurify is vendored at
    /purify.min.js — no CDN. Task-list checkboxes stay allowed so reading view can
-   toggle them; scripts, forms, SVG event surfaces, and javascript:/data: URIs go.
+   toggle them; scripts, forms, SVG event surfaces, and javascript: URIs go —
+   data: survives only as <img> src (script-inert; see the URI regexp note).
    No `id`: $() is getElementById, so a file's <div id="chat"> would capture the
    sitting's own elements (DOM clobbering). */
 const MD_PURIFY = {
@@ -4460,7 +4461,10 @@ const MD_PURIFY = {
   ],
   ALLOW_DATA_ATTR: false,
   SANITIZE_NAMED_PROPS: true,
-  // http(s), mailto, relative paths, anchors — not javascript: or data:
+  // http(s), mailto, relative paths, anchors — not javascript: or data:. One
+  // carve-out: DOMPurify's built-in DATA_URI_TAGS keeps data: on media src
+  // regardless of this regexp; img is the only media tag we allowlist, and
+  // data: in <img> cannot execute script.
   ALLOWED_URI_REGEXP: /^(?:(?:https?|mailto):|[^a-z]|[a-z+.\-]+(?:[^a-z+.\-:]|$))/i,
 };
 

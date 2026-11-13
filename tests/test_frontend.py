@@ -266,6 +266,60 @@ class ViewportRitualRegressionBar(unittest.TestCase):
         self.assertNotIn("'id'", attrs)
         self.assertIn("SANITIZE_NAMED_PROPS: true", m.group(1))
 
+    @unittest.skipIf(NODE is None, "node not on PATH — frontend syntax gate skipped")
+    def test_uri_regexp_rejects_script_and_data_schemes_outside_the_img_carve_out(self):
+        """Pin the sanitizer's URI contract (Q10 found the comment overstated it).
+
+        ALLOWED_URI_REGEXP on its own admits only http(s)/mailto/relative/anchor —
+        never javascript: or data:. The one data: survivor is DOMPurify's built-in
+        DATA_URI_TAGS carve-out for media src, which is script-inert on <img>;
+        the config comment must keep naming it, and no hook may quietly remove it.
+        """
+        m = re.search(r"(const MD_PURIFY = \{.*?\n\};)", self.html, re.DOTALL)
+        self.assertIsNotNone(m, "missing MD_PURIFY sanitizer config")
+        block = m.group(1)
+        self.assertIn("DATA_URI_TAGS", block)
+        self.assertNotIn("uponSanitize", block)
+        self.assertNotIn("FORBID", block)
+        script = "\n".join(
+            [
+                block,
+                "const cases = [",
+                '  ["https://example.com/a", true],',
+                '  ["http://127.0.0.1:4242/x", true],',
+                '  ["mailto:a@b.c", true],',
+                '  ["/desk/file.md", true],',
+                '  ["#section", true],',
+                '  ["docs/readme.md", true],',
+                '  ["javascript:alert(1)", false],',
+                '  ["JaVaScRiPt:alert(1)", false],',
+                '  ["data:image/png;base64,AAAA", false],',
+                '  ["data:text/html;base64,AAAA", false],',
+                '  ["vbscript:msgbox(1)", false],',
+                '  ["file:///etc/passwd", false],',
+                "];",
+                "console.log(JSON.stringify(cases.map(([u, want]) => "
+                "[u, want, MD_PURIFY.ALLOWED_URI_REGEXP.test(u)])));",
+            ]
+        )
+        with tempfile.NamedTemporaryFile(
+            "w", suffix=".js", delete=False, encoding="utf-8"
+        ) as fh:
+            fh.write(script)
+            tmp = fh.name
+        try:
+            proc = subprocess.run(
+                [NODE, tmp], capture_output=True, text=True, check=False
+            )
+        finally:
+            Path(tmp).unlink(missing_ok=True)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        for uri, want, got in json.loads(proc.stdout.strip()):
+            with self.subTest(uri=uri):
+                self.assertEqual(
+                    want, got, f"ALLOWED_URI_REGEXP verdict for {uri!r}"
+                )
+
     def test_found_desk_announces_founded_only_when_the_core_says_so(self):
         found = self.function("foundFromProposal")
         self.assertIn("st.founded === true", found)
