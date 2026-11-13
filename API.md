@@ -1,29 +1,30 @@
 # Kettle HTTP API
 
 Localhost contract for viewports (web UI, desktop sidecar, VS Code/Cursor plugin, future hosts).
-Authoritative implementation: `server.py`. Contract tests: `tests/test_server.py`.
+(verified: web UI + CLI ship here — kettle/static/, kettle/cli.py; sidecar contract packaging/kettle.spec:70; DRAFT — needs maintainer check: VS Code/Cursor plugin is the external kettle-vscode repo)
+Authoritative implementation: `server.py`. Contract tests: `tests/test_server.py`. (verified: kettle/server.py route dispatch :2074+; tests/test_server.py exists)
 
-**Base:** `http://127.0.0.1:<port>/` — default port **4242**. Desktop may use an ephemeral port; see Discovery.
+**Base:** `http://127.0.0.1:<port>/` — default port **4242**. Desktop may use an ephemeral port; see Discovery. (verified: DEFAULT_PORT kettle/server.py:143; ephemeral `--port 0` convention tools/build-binary.sh:64)
 
 **Conventions**
 
 | Rule | Detail |
 |------|--------|
-| Bind | `127.0.0.1` only |
-| Auth | Every `/api/` request requires header `X-Kettle-Token` (per-boot token from `~/.cache/kettle/server.json`) |
-| Host | `Host` must be `127.0.0.1[:port]` or `localhost[:port]` — else 403 |
-| Origin | If `Origin` is present, it must be the server's own origin — else 403 |
-| JSON keys | `snake_case` |
-| Mutations | **POST** only (no PUT/PATCH/DELETE) |
-| Errors | `{ "error": "<string>", "code": "<slug>" }` with 400 / 403 / 404 / 500 (`str(e)`, never `repr(e)`) |
-| Project scope | **`project` is required** on every project-scoped route (query or body). Omitting it returns 400 — it no longer defaults to the first registry entry. |
-| File fence | `safe_path()` — registered roots (+ optional `KETTLE_ALLOWED_ROOTS`) |
+| Bind | `127.0.0.1` only (verified: ThreadingHTTPServer(("127.0.0.1", port)) kettle/server.py:3391) |
+| Auth | Every `/api/` request requires header `X-Kettle-Token` (per-boot token from `~/.cache/kettle/server.json`) (verified: TOKEN_HEADER :146; RUNTIME_PATH :145; require_token on `/api/` :2010,:2237) |
+| Host | `Host` must be `127.0.0.1[:port]` or `localhost[:port]` — else 403 (verified: `_host_allowed` :1944–1952, 403 `bad_host` :1963–1965) |
+| Origin | If `Origin` is present, it must be the server's own origin — else 403 (verified: `_origin_allowed` :1953–1959, 403 `bad_origin` :1966–1969) |
+| JSON keys | `snake_case` (verified: payload fields — e.g. api_version/desk_schema_version kettle/kettle_contract.py:33–34) |
+| Mutations | **POST** only (no PUT/PATCH/DELETE) (verified: no do_PUT/do_PATCH/do_DELETE in kettle/server.py) |
+| Errors | `{ "error": "<string>", "code": "<slug>" }` with 400 / 403 / 404 / 500 (`str(e)`, never `repr(e)`) (verified: send_json `{"error","code"}` :1941; KeyError→400 / FileNotFoundError→404 / Exception→500 via str(e) :2228–2233,:2457–2463) |
+| Project scope | **`project` is required** on every project-scoped route (query or body). Omitting it returns 400 — it no longer defaults to the first registry entry. (verified: get_project raises KeyError on missing/unknown :601–613 → 400 `bad_request` :2230–2231) |
+| File fence | `safe_path()` — registered roots (+ optional `KETTLE_ALLOWED_ROOTS`) (verified: safe_path :799; env roots :406–432) |
 
 ---
 
 ## Discovery & identity
 
-### `GET /api/ping`
+### `GET /api/ping` (verified: route kettle/server.py:2074)
 
 ```json
 {
@@ -40,23 +41,26 @@ Authoritative implementation: `server.py`. Contract tests: `tests/test_server.py
 }
 ```
 
-`version` is the core package version single-sourced from `pyproject.toml`.
+_(verified: field shape — `"app"` values kettle/server.py:3406; `"version"` = kettle.__version__ kettle/__init__.py:38; `"api_version"`/`"desk_schema_version"` kettle/kettle_contract.py:17–18,33–34; `"curator"` block kettle/runtime.py; `0.2.0`/`4242` are illustrative literals — pyproject.toml:7, server.py:143)_
+
+`version` is the core package version single-sourced from `pyproject.toml`. (verified: importlib.metadata read kettle/__init__.py:38 + pyproject.toml:7)
 `api_version` identifies the localhost HTTP/NDJSON contract;
 `desk_schema_version` identifies the durable `.kettle/` file format. The
-contract versions are integers. Version `0` means pre-stable: viewports should
+contract versions are integers. (verified: both = 0 — kettle/kettle_contract.py:17–18; scope docstrings :7–8) Version `0` means pre-stable: viewports should
 still declare which values they support and report skew clearly instead of
 guessing at an unfamiliar route or file shape. A move to `1` is the explicit
-compatibility promise.
+compatibility promise. DRAFT — needs maintainer check: the "move to 1" policy is stated intent, not yet code
 
-### `POST /api/set-aside`
+### `POST /api/set-aside` (verified: route kettle/server.py:2276)
 
 "Not this" on one file. Body `{project, id}` sets the entry's status to `set-aside` and stamps
 `set_aside` with today's date; `{project, id, undo: true}` returns it to `pending`. Each call is
 appended to `.kettle/runtime/set-aside.log`. Returns `{ok, status}`.
+(verified: status/`set_aside` stamps + undo + `set-aside.log` append + `{ok, status}` — kettle/server.py:2282–2303)
 
-The proposal entry is refused with 400: it is approved or edited, not dismissed. A set-aside
+The proposal entry is refused with 400: it is approved or edited, not dismissed. (verified: refused → 400 `bad_request` kettle/server.py:2284–2286,2296–2298) A set-aside
 file always forces a judgment close when the user next finishes a batch, where the agent decides whether the
-user meant that file or that kind of file and says so in the round notes.
+user meant that file or that kind of file and says so in the round notes. DRAFT — needs maintainer check: the endpoint comment confirms sweep-side handling (kettle/server.py:2277–2278) but the judgment-close mechanism lives in the sweep flow, not verified here
 
 ### `GET /api/ui-copy`
 

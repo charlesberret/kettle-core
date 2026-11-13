@@ -11,33 +11,48 @@ Kettle is a **review instrument**. Agents prepare and propagate; the human revie
 delivered pre-packed (the *brief*). Rulings are applied outward mechanically by a
 *sweep*. Nothing asks the user to re-derive what an agent already knows; nothing lets
 an agent rule on what is the user’s to rule.
+DRAFT — needs maintainer check: "paid for once", "pre-packed", "mechanically", and
+the agent/user ruling split are design intent, not directly checkable; the named
+mechanisms exist (curator adapter `kettle/curator.py`, sweep close-kit
+`kettle/sweepkit.py`, queue briefs `kettle/server.py:694-696`).
 
 ## Desk-is-files; the app is a viewport
 
 All durable desk state lives under `<project-root>/.kettle/` as ordinary files — no
-hidden database. Any frontend (browser, CLI, desktop shell, editor plugin) is a
-**viewport** over the same localhost API and the same desk files.
+hidden database. (verified: `desk_dir` → `root/.kettle` `kettle/server.py:634-646`;
+no sqlite/dbm/shelve import anywhere in `kettle/`) Any frontend (browser, CLI,
+desktop shell, editor plugin) is a **viewport** over the same localhost API and the
+same desk files. (verified: one `127.0.0.1` HTTP server `kettle/server.py:3391,3523`;
+CLI drives the same `server.py` desk paths `kettle/cli.py:897`)
 
 | Concern | Location |
 |--------|----------|
-| Charter, memory, review program, archive, outbound egress | `.kettle/` (durable; safe to sync) |
-| Queue, chatlog, snapshots, session logs, comments | `.kettle/runtime/` (**exclude from file sync**) |
-| Project registry | `projects.json` (user-local or Application Support for the `.app`) |
-| Preferences / curator provider | `settings.json` |
+| Charter, memory, review program, archive, outbound egress | `.kettle/` (durable; safe to sync) (verified: `desk_dir` `kettle/server.py:634-646`; `PROJECT.md` charter `kettle/server.py:1651`, `MEMORY.md` + `review-program.md` `kettle/kits/prompts/found.md:3,6`, `archive/` `kettle/sweepkit.py:197`, `outbound/` staging `kettle/sweepkit.py:159-179`) |
+| Queue, chatlog, snapshots, session logs, comments | `.kettle/runtime/` (**exclude from file sync**) (verified: `runtime_dir` `kettle/server.py:668-691`; `queue.json` :694-696, `comments.log` :699-700, `session.json` :1041-1046, `snapshots/` :1184-1205, `chatlog.json` :1248-1250; sweep session logs `kettle/sweepkit.py:265-276`) |
+| Project registry | `projects.json` (user-local or Application Support for the `.app`) (verified: `kettle/server.py:88-94` user path incl. `Library/Application Support/Kettle/projects.json`, :106-128 resolution order) |
+| Preferences / curator provider | `settings.json` (verified: `SETTINGS_PATH` `kettle/server.py:132`; `curator` block + `provider` key :1309-1326) |
 
 **Sync rule:** if the project tree is synced (Dropbox, iCloud, git-annex, etc.), exclude
 `.kettle/runtime/` so the sync daemon does not race high-churn rewrites. Durable desk
-files may sync normally.
+files may sync normally. (verified: same prescription in `runtime_dir` docstring
+`kettle/server.py:669-676`)
 
 Multiple viewports may open one desk. Concurrency is file-level atomic writes, not a
-long-lived state daemon.
+long-lived state daemon. (verified: `atomic_write` = `tempfile.mkstemp` + `os.replace`
+`kettle/server.py:1366-1383`, used for queue/session/settings/registry writes)
 
 ## Process model
 
-One Python server per machine, binds **`127.0.0.1` only**, default port **4242**. An
+One Python server per machine, binds **`127.0.0.1` only**, default port **4242**.
+(verified: `ThreadingHTTPServer(("127.0.0.1", port), …)` `kettle/server.py:3391,3523,3528`;
+`DEFAULT_PORT = 4242` :143; single-instance circuit-breaker `prepare_bind`
+/`start_server_preferred` :3453-3495) An
 identity beacon (`GET /api/ping`) lets a new launch recognize and retire a previous
 healthy Kettle instance — never by trusting a stale pidfile alone. Foreign occupants of
 the port fall back to an ephemeral port.
+(verified: `/api/ping` route `kettle/server.py:2074`, `_ping_kettle` :3397-3408; only a
+ping-answering pid is retired :3463-3467,3487 — a healthy *current* predecessor defers
+the launch :3468-3469; foreign occupant → `start_server(0)` :3494-3495,3527-3528)
 
 ## Viewports
 
