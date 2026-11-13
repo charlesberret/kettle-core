@@ -23,7 +23,7 @@ All three answer the same way:
 kettle --version          # kettle X.Y.Z (api 0, desk schema 0) — verified: ran → "kettle 0.2.0 (api 0, desk schema 0)" (kettle_main.py:142–149)
 kettle doctor             # install health, read-only — verified: cli.py:1308–1311 (ran → all checks green, exit 0)
 kettle projects           # the CLI viewport — verified: cli.py:1306 (ran → "no desks registered yet")
-kettle                    # Textual TUI (requires kettle-tui) — verified: execs kettle-tui kettle_main.py:98–102,153–154
+kettle                    # Textual TUI (requires kettle-tui) — starts the web sidecar on the default port 4242 if none is live; verified: execs kettle-tui kettle_main.py:98–102,153–154
 kettle-web                # the sitting in a browser — verified: console script pyproject.toml:44
 kettle --web              # same as kettle-web — verified: SERVER_FLAGS kettle_main.py:41–47,155–156
 ```

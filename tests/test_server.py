@@ -2259,7 +2259,7 @@ class EndpointTests(ServerFixture):
         # Headroom over interpreter cold-start: the stub writes its pidfile as
         # its first line, and the idle-timeout kill must not beat that write.
         # A 0.5s timeout raced the pidfile under a slow interpreter (anaconda
-        # python in the full-suite run) — see LAB-61.
+        # python in the full-suite run).
         server.save_settings({"curator": {"idle_timeout_s": 2.0}})
         self._stub_curator_python(
             "import os, time\n"
@@ -2918,7 +2918,7 @@ class UiCopyEndpointTests(ServerFixture):
 
 
 class GuardTests(Base):
-    """LAB-23: Host / Origin (+ per-boot token) validation on the localhost surface.
+    """Host / Origin (+ per-boot token) validation on the localhost surface.
 
     The guards live in Handler.check_request_guards / _host_allowed / _origin_allowed.
     Two layers of coverage: pure allowlist unit tests, plus live-server accept/reject
@@ -2983,7 +2983,7 @@ class GuardTests(Base):
 
     def test_valid_host_no_origin_accepted(self):
         # CLI-style client: valid Host, valid token, NO Origin header — accepted.
-        # This is the deliberate exception noted in LAB-23 for tools with no Origin.
+        # This is the deliberate exception for tools with no Origin.
         s, j = self._raw("GET", "/api/ping", headers=self._tok())
         self.assertEqual(s, 200)
         self.assertEqual(j["app"], "kettle")
