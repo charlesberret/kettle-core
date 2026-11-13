@@ -98,8 +98,26 @@ the tagged RC.
 - [ ] Complete founding and inspect the generated Desk. (rehearsal exit 0 at `e0a08b7`, `STRANGER OK found — 3 content entries`; final-HEAD rerun queued)
 - [ ] Review, comment, approve, and sweep one entry. (rehearsal exit 0 at `e0a08b7`, `STRANGER OK comment` / `STRANGER OK sweep`; final-HEAD rerun queued)
 - [ ] Confirm approval alone did not apply or transmit work. (rehearsal exit 0 at `e0a08b7`, `STRANGER OK approve — e-alpha bookmarked; tree hash unchanged; egress empty`; final-HEAD rerun queued)
-- [ ] Confirm legacy registry and `.setsweep/` fallback do not create split
-  writable state. (rehearsal asserts no `.setsweep/` is written during a fresh sitting — `STRANGER OK close — desk reads founded; .kettle only` at `e0a08b7`; the dedicated legacy-desk scenario is queued)
+- [x] Confirm legacy registry and `.setsweep/` fallback do not create split
+  writable state.
+  Pass: `python3 tools/stranger_setsweep.py`
+  Host: release machine (macOS arm64)
+  Commit: `1e86ce1`
+  Date: 2026-11-13
+  ```
+  STRANGER OK legacy-found — found via .setsweep/ fallback; .kettle never created
+  STRANGER OK register-adopts — .setsweep/ desk adopted in place; no .kettle/ created
+  STRANGER OK split-prefers-kettle — desk_dir prefers .kettle/; .setsweep queue unread
+  STRANGER OK doctor-split — doctor FAILs the split desk (exit 1)
+  STRANGER OK migrate-dry — plan printed; nothing written
+  STRANGER OK migrate-blocked — --apply refused the whole plan; nothing written
+  STRANGER OK migrate-apply — 2 desks renamed, ledger rewrite, registry+settings move applied
+  STRANGER OK close — one writable desk per project; no .setsweep anywhere
+  ```
+  (Found and fixed in the sprint: `register` used to create `.kettle/`
+  beside `.setsweep/` — a real split. `register_project` now seeds through
+  `desk_dir()`; a relative `root` like `.` is stored resolved so the desk
+  cannot drift with the caller's cwd.)
 - [ ] Inspect staged egress and verify no outward transmission occurred. (rehearsal exit 0 at `e0a08b7`, egress staging asserted empty at approve; final-HEAD rerun queued)
 
 Kettle has no phone-home analytics. Release evidence is local test output,
