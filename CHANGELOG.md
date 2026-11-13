@@ -3,7 +3,7 @@
 Kettle Core follows semantic versioning for its Python distribution. The API
 and Desk schema have their own integer contract versions.
 
-## Unreleased
+## [0.2.0] - 2026-11-13
 
 ### Added
 
@@ -351,7 +351,7 @@ and Desk schema have their own integer contract versions.
   (403 `unsafe_path`). Refound refuses a desk that leads outside its project. The root gate
   is case-insensitive on macOS and refuses `~/Library` apart from iCloud/CloudStorage.
 
-## 0.2.0
+## 0.2.0 (pre-Kettle)
 
 This was the final pre-Kettle package version inherited from the Setsweep
 development line. Git history preserves the detailed implementation record.
