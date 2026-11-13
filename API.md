@@ -551,9 +551,215 @@ Settings groups added for public installs (brief 10):
 
 ### Tier 4 — desk admin
 
-Kits, lineage (`/api/lineage`, resolve/accept/bind), projects edit/delete/refound, `/api/entry`, `/api/diff`, `/api/diffstat`, `/api/admin`.
+| Method | Path | `project` | Mode | Notes |
+|--------|------|-----------|------|-------|
+| GET | `/api/kits` | — | JSON | Catalog of shipped defaults and user custom kits `{ kits, kinds }` (verified: kettle/server.py:2095) |
+| POST | `/api/kits/save` | — | JSON | Save or fork custom kit override `{ key, kit }` (verified: kettle/server.py:2431) |
+| POST | `/api/kits/delete` | — | JSON | Delete custom kit override `{ key }` (verified: kettle/server.py:2433) |
+| GET | `/api/admin` | optional | JSON | Read-only debug snapshot for admin overlay (`?project=<id>`) (verified: kettle/server.py:2129) |
+| GET | `/api/lineage` | required | JSON | File edit attribution status `{ baseline_ts, counts, changed, changes }` (verified: kettle/server.py:2131) |
+| POST | `/api/lineage/resolve` | required | JSON | Resolve unattributed file `{ project, path, as }` (verified: kettle/server.py:2400) |
+| POST | `/api/lineage/accept` | required | JSON | Re-baseline current tree as seen `{ project }` (verified: kettle/server.py:2406) |
+| POST | `/api/lineage/bind` | required | JSON | Add/refresh `kettle:lineage` directive in `CLAUDE.md` `{ project }` (verified: kettle/server.py:2412) |
+| POST | `/api/projects/edit` | in body (`id`) | JSON | Update project name, root, kit, max_depth `{ id, name, root, ... }` (verified: kettle/server.py:2427) |
+| POST | `/api/projects/delete` | in body (`id`) | JSON | Unregister project from `projects.json` `{ id }` (preserves disk files) (verified: kettle/server.py:2425) |
+| POST | `/api/projects/refound` | in body (`id`) | JSON | Reset desk state to restart founding interview `{ id }` (verified: kettle/server.py:2429) |
+| POST | `/api/entry` | required | JSON | Whitelist field updates on queue entry `{ project, id, fields }` (verified: kettle/server.py:2443) |
+| GET | `/api/diff` | required | JSON | Unified diff for entry (`?project=<id>&id=<entry>`) (verified: kettle/server.py:2146) |
+| GET | `/api/diffstat` | required | JSON | Diffstat for entry (`?project=<id>&id=<entry>`) (verified: kettle/server.py:2157) |
 
-**Diff caveat:** `/api/diff` returns `{ "diff": "<unified text>" }`; `/api/diffstat` returns `{ "diff": { "added", "removed" } | null }` — same key, different types.
+**Diff caveat:** `/api/diff` returns `{ "diff": "<unified text>" }`; `/api/diffstat` returns `{ "diff": { "added", "removed" } | null }` — same key, different types. Prefer `text` and `stat` in new clients (see Diff responses).
+
+#### `GET /api/kits` (verified: route kettle/server.py:2095)
+
+Lists all effective curator kits (each kind's shipped default or user override, plus any custom user kits) and available kinds.
+
+```json
+{
+  "kits": [
+    { "_key": "writing", "_source": "default", "prompt": "...", "tools": [] }
+  ],
+  "kinds": ["writing", "code", "records", "knowledge", "inbox"]
+}
+```
+_(verified: route dispatch kettle/server.py:2095–2097; `list_kits` and `KINDS` kettle/kits.py:16,224–240)_
+
+#### `POST /api/kits/save` (verified: route kettle/server.py:2431)
+
+Saves a user kit override or custom kit into settings (`settings.kits[key]`). Shipped kit files on disk remain pristine.
+
+Body:
+- `key` (string, required): kit identifier (shipped kind name or custom kit name)
+- `kit` (object, required): kit definition object
+
+Returns `{ "kits": [...], "kinds": [...] }` with the refreshed kit catalog. Refuses with 400 `{"error": "key and kit object required"}` if `key` is empty or `kit` is not an object.
+_(verified: route dispatch kettle/server.py:2431–2432; handler `save_kit` kettle/server.py:2878–2889)_
+
+#### `POST /api/kits/delete` (verified: route kettle/server.py:2433)
+
+Deletes a user kit override or custom kit from settings (`settings.kits`). If a shipped default exists for that kind, deleting the override restores the shipped default.
+
+Body:
+- `key` (string, required): kit identifier to remove
+
+Returns `{ "kits": [...], "kinds": [...] }` with the refreshed kit catalog.
+_(verified: route dispatch kettle/server.py:2433–2434; handler `delete_kit` kettle/server.py:2890–2897)_
+
+#### `GET /api/admin` (verified: route kettle/server.py:2129)
+
+Read-only debug snapshot for the admin overlay. Missing files surface as `null`, never a 500 error.
+
+Query:
+- `project` (string, optional): active project ID to mark in `server.active`
+
+```json
+{
+  "server": {
+    "port": 4242,
+    "claude_path": "...",
+    "claude_exists": true,
+    "curator_path": "...",
+    "curator_exists": true,
+    "curator": { "provider": "claude", "command": "claude", "command_resolved": "...", "command_exists": true, "models": {} },
+    "project_count": 1,
+    "active": "my-project"
+  },
+  "settings": {},
+  "projects": [
+    {
+      "id": "my-project",
+      "name": "My Project",
+      "root": "/path/to/project",
+      "entries": 5,
+      "status": { "pending": 4, "approved": 1 },
+      "comments": 0,
+      "snapshots": 2,
+      "chatlog": true,
+      "sessions": true,
+      "error": null,
+      "persona_family": null
+    }
+  ],
+  "fleet_panels": false,
+  "sentinel": null,
+  "events": null,
+  "watcher": null,
+  "watch_health": null
+}
+```
+_(verified: route dispatch kettle/server.py:2129–2130; `admin_report` and `_project_debug` kettle/server.py:1831–1920)_
+
+#### `GET /api/lineage` (verified: route kettle/server.py:2131)
+
+Attribution status for a desk: returns reconciled change counts and the list of file changes since the baseline, attributed to `agent`, `user`, or `unattributed`.
+
+Query:
+- `project` (string, required): project identifier (400 `bad_request` if missing or unknown)
+
+```json
+{
+  "baseline_ts": "2026-11-13T12:00:00Z",
+  "counts": { "agent": 1, "user": 0, "unattributed": 2 },
+  "changed": 3,
+  "changes": [
+    { "path": "notes.md", "status": "unattributed" }
+  ]
+}
+```
+_(verified: route dispatch kettle/server.py:2131–2133; `lineage.status` kettle/lineage.py:248–257)_
+
+#### `POST /api/lineage/resolve` (verified: route kettle/server.py:2400)
+
+Records user attribution for an unattributed file change by appending an edit claim to `.kettle/working-record.jsonl`. When `settings.lineage_git` is true, also records a git snapshot.
+
+Body:
+- `project` (string, required): project identifier
+- `path` (string, required): desk-relative file path to resolve
+- `as` (string, optional, default `"user"`): actor kind (`"user"` or `"agent"`)
+
+Returns `{ "ok": true }`.
+_(verified: route dispatch kettle/server.py:2400–2405; `lineage.resolve` kettle/lineage.py:309–318)_
+
+#### `POST /api/lineage/accept` (verified: route kettle/server.py:2406)
+
+Accepts current tree state as the reconciled baseline, writing `.kettle/baseline.json`. When `settings.lineage_git` is true, also commits a git snapshot.
+
+Body:
+- `project` (string, required): project identifier
+
+```json
+{ "ok": true, "ts": "2026-11-13T13:00:00Z", "files": 42 }
+```
+_(verified: route dispatch kettle/server.py:2406–2411; `lineage.accept_baseline` kettle/lineage.py:157–164)_
+
+#### `POST /api/lineage/bind` (verified: route kettle/server.py:2412)
+
+Adds or refreshes the fenced `<!-- kettle:lineage -->` directive in the project's `CLAUDE.md`, and creates `.kettle/EDITING.md` if absent. Idempotent.
+
+Body:
+- `project` (string, required): project identifier
+
+```json
+{
+  "ok": true,
+  "file": "/path/to/project/CLAUDE.md",
+  "action": "appended",
+  "editing_created": true
+}
+```
+`action` is `"created"`, `"updated"`, or `"appended"`.
+_(verified: route dispatch kettle/server.py:2412–2414; `lineage.ensure_directive` kettle/lineage.py:353–394)_
+
+#### `POST /api/projects/edit` (verified: route kettle/server.py:2427)
+
+Edits an existing project's metadata in the registry (`projects.json`). The project `id` stays fixed.
+
+Body:
+- `id` (string, required): project identifier
+- `name` (string, required): project display name
+- `root` (string, required): directory path on disk (must exist and resolve to an accessible folder)
+- `kit` (string, optional): kit key assignment (empty string unassigns)
+- `max_depth` (integer, optional): traversal depth limit (≥1; 0 or omitted unbounds)
+
+Returns `{ "projects": load_projects(), "home": str(HOME) }`. Returns 400 on empty name/root, invalid directory, root conflict, or unknown project ID.
+_(verified: route dispatch kettle/server.py:2427–2428; handler `edit_project` kettle/server.py:2913–2962)_
+
+#### `POST /api/projects/delete` (verified: route kettle/server.py:2425)
+
+Unregisters a project from the registry (`projects.json`). The project's files on disk and its `.kettle/` desk directory are intentionally left untouched.
+
+Body:
+- `id` (string, required): project identifier to unregister
+
+Returns `{ "projects": load_projects(), "home": str(HOME) }`. Returns 400 `{"error": "no such project: <id>"}` if the project is not in the registry.
+_(verified: route dispatch kettle/server.py:2425–2426; handler `delete_project` kettle/server.py:2899–2911)_
+
+#### `POST /api/entry` (verified: route kettle/server.py:2443)
+
+Updates fields on a queue entry in `queue.json`. Edits are strictly filtered against the `ENTRY_FIELDS` whitelist: `{"title", "status", "urgency", "ask_type", "ask", "unblocks", "brief", "source"}`. Any field passed with `null` or `""` is deleted from the entry. Core fields (`id`, `path`, `session`) cannot be modified through this route.
+
+Body:
+- `project` (string, required): project identifier
+- `id` (string, required): queue entry identifier
+- `fields` (object, required): dictionary of allowed fields to update or clear
+
+```json
+{
+  "project": "my-project",
+  "id": "refounding-merge",
+  "fields": { "status": "approved", "urgency": "high" }
+}
+```
+
+Returns:
+```json
+{
+  "ok": true,
+  "entry": { "id": "refounding-merge", "path": "...", "status": "approved", "urgency": "high" }
+}
+```
+Returns 400 if `project` or `id` is missing/unknown, or 409 `queue_corrupt` if `queue.json` is corrupt.
+_(verified: route dispatch kettle/server.py:2443–2444; handler `update_entry` and `ENTRY_FIELDS` kettle/server.py:2466–2483)_
 
 ### Tier 5 — host-specific / experimental
 
