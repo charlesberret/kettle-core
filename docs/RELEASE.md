@@ -206,7 +206,7 @@ the tagged RC.
   writable state.
   Pass: `python3 tools/stranger_setsweep.py`
   Host: release machine (macOS arm64)
-  Commit: `1e86ce1`
+  Commit: `0ba2273`
   Date: 2026-11-13
   ```
   STRANGER OK legacy-found — found via .setsweep/ fallback; .kettle never created
