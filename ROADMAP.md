@@ -84,8 +84,11 @@ contracts are still at `0`.
   provenance.
 - Keep the changelog and release checklist current with compatibility,
   security, third-party notices, source archives, and clean-tree gates.
-- Validate a complete stranger path: install, found a real desk, review an
-  entry, and close a sitting without maintainer help.
+- ~~Validate a complete stranger path: install, found a real desk, review an
+  entry, and close a sitting without maintainer help.~~ Proven:
+  `tools/stranger_sitting.py` walks register→interview→propose→found→
+  approve→comment→sweep→close on an ephemeral port with isolated state,
+  runs against the installed wheel in CI, and exits 0 (see docs/RELEASE.md).
 
 ## Later: evidence-led expansion
 
