@@ -20,7 +20,8 @@ and Desk schema have their own integer contract versions.
 - **Scripted stranger sitting.** `tools/stranger_sitting.py` walks a complete
   sitting — register, interview, propose, found, approve, comment, sweep,
   close — on an ephemeral port with an isolated HOME, project registry, and
-  stub curator, asserting that approve alone applies and transmits nothing
+  stub curator, asserting that on approve the project tree outside the desk
+  is unchanged and no staged outbound memo remains
   and that no `.setsweep/` desk is written. `tests/test_stranger_sitting.py`
   runs it as a subprocess, and CI runs it against the installed wheel.
 - **Versioned sitting scores.** `tools/judge/` hashes a rubric's dimensions and

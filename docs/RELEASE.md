@@ -24,8 +24,8 @@ the tagged RC.
 - [x] `python3 tools/check_family.py --require-clean` passes with supported
   adapter checkouts.
   Pass: `python3 tools/check_family.py --require-clean --desktop <kettle-desktop> --vscode <kettle-vscode>`
-  Host: release machine (macOS arm64), clean worktree (core detached, clean; both
-  siblings clean)
+  Host: release machine (macOS arm64), clean worktree (core detached,
+  clean; both siblings clean)
   Commit: `6e163b4`
   Date: 2026-11-13
   ```
