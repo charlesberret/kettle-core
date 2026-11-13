@@ -177,6 +177,13 @@ class CheckFamilyTest(unittest.TestCase):
         self.assertEqual(gated.returncode, 1)
         self.assertIn("clean-tree gate failed", gated.stderr)
 
+    def test_untracked_files_hidden_by_git_config_still_fail_require_clean(self):
+        _git(self.desktop, "config", "status.showUntrackedFiles", "no")
+        (self.desktop / "scratch.txt").write_text("dirty\n", encoding="utf-8")
+        result = self._run("--require-clean")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("clean-tree gate failed", result.stderr)
+
     def test_dirty_core_tree_also_fails_require_clean(self):
         (self.core / "scratch.txt").write_text("dirty\n", encoding="utf-8")
         result = self._run("--require-clean")
