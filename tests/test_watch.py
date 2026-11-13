@@ -271,3 +271,14 @@ class MainTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class DeskFileShapeTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+
+    def test_regular_file_setsweep_is_not_a_desk(self):
+        (self.tmp / ".setsweep").write_text("not a desk", encoding="utf-8")
+        runtime = w._runtime_dir({"id": "x", "root": str(self.tmp)})
+        self.assertEqual(runtime, (self.tmp / ".kettle" / "runtime").resolve())
+        self.assertTrue((self.tmp / ".kettle").is_dir())

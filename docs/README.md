@@ -24,7 +24,7 @@ subtests (serial suite; ~3 min).
 | [`README.md`](../README.md) | Product intro, quickstart, desk diagram, CLI list | VERIFIED — commands exist in `kettle/cli.py`; port 4242 is `server.py:143` `DEFAULT_PORT`; bare `kettle` execs kettle-tui per `kettle_main.py:98` |
 | [`INSTALL.md`](../INSTALL.md) | Install paths (venv, binary, wheel, contributor), one-`kettle`-on-PATH rule, Setsweep migration | VERIFIED — `doctor`/`migrate`/`refresh-briefs` subparsers in `cli.py:1308–1386`; `tools/build-binary.sh` and `packaging/kettle.spec` exist; `projects.example.json` ships in package data |
 | [`SECURITY.md`](../SECURITY.md) | Private reporting channel; stated boundaries (loopback, fence, single-user) | VERIFIED — boundaries match `server.py` bind/`safe_path` and `ARCHITECTURE.md` invariants |
-| [`CHANGELOG.md`](../CHANGELOG.md) | Release notes; separate integer contract versions | VERIFIED — Unreleased claims spot-checked (e.g. `kettle/kits/policies/gemini-interview.toml` exists; `static/ui-copy.js` confirmed deleted) |
+| [`CHANGELOG.md`](../CHANGELOG.md) | Release notes; separate integer contract versions | VERIFIED — `[0.2.0]` claims spot-checked (e.g. `kettle/kits/policies/gemini-interview.toml` exists; `static/ui-copy.js` confirmed deleted) |
 | [`ROADMAP.md`](../ROADMAP.md) | Phased plan and permanent product invariants | VERIFIED — struck items confirmed shipped (CI `package-install` job in `.github/workflows/test.yml:56`; `kettle migrate` dry-run default in `cli.py`) |
 | [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md) | Licenses for bundled assets | VERIFIED — `marked.min.js`, `purify.min.js`, `fonts/` all present in `kettle/static/` |
 | [`LICENSE`](../LICENSE) | MIT license | VERIFIED — matches `pyproject.toml` `license = "MIT"` |
@@ -106,7 +106,7 @@ edited here.
   not exist at repo root; the file is `kettle/kits/README.md` (README.md:110
   links it correctly).
 - `CONTRIBUTING.md:44` — names `static/ui-copy.js` as core-owned; that file was
-  deleted (`docs/UI.md:137`, `CHANGELOG.md` Unreleased). Canonical source is
+  deleted (`docs/UI.md:137`, `CHANGELOG.md` `[0.2.0]`). Canonical source is
   `kettle/static/ui-copy.json`; `GET /ui-copy.js` renders it per request
   (`server.py:2036`).
 - `docs/UI-STRUCTURE.md:237` — "sitting copy from `static/ui-copy.js` only" —

@@ -64,7 +64,7 @@ the tagged RC.
   (The checker fails on a contradicting integer or silence — rerun it after
   any API.md contract-text change.)
 - [x] The changelog names compatibility, migration, and security changes.
-  Pass: read of `CHANGELOG.md` Unreleased section
+  Pass: read of `CHANGELOG.md` `[0.2.0]` section
   Host: release machine (macOS arm64)
   Commit: `438f96b` (section reworked at `b88fa71`)
   Date: 2026-11-13

@@ -247,7 +247,12 @@ and Desk schema have their own integer contract versions.
   reports as FAIL and `kettle migrate` refuses).
 - Project roots registered as relative paths (e.g. `kettle projects register .`)
   are stored resolved to absolute paths, so later commands run from any cwd
-  reach the same desk. `~`-form and absolute roots are stored as given.
+  reach the same desk. `~`-form and absolute roots are stored as given. The
+  `/api/projects/edit` route applies the same rule.
+- A `.setsweep` that is a regular file (not a desk directory) no longer
+  half-registers a project: desk resolution tests `is_dir()`, so the file is
+  ignored and `.kettle/` is used. The watcher applies the same desk-symlink
+  fence as the server.
 - Existing Setsweep user registries remain discoverable without creating split
   state.
 - `setsweep` and `setsweep-watch` remain console-script aliases that call the
@@ -351,7 +356,7 @@ and Desk schema have their own integer contract versions.
   (403 `unsafe_path`). Refound refuses a desk that leads outside its project. The root gate
   is case-insensitive on macOS and refuses `~/Library` apart from iCloud/CloudStorage.
 
-## 0.2.0 (pre-Kettle)
+## setsweep 0.2.0 (pre-Kettle)
 
 This was the final pre-Kettle package version inherited from the Setsweep
 development line. Git history preserves the detailed implementation record.

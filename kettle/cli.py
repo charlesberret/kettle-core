@@ -503,7 +503,7 @@ def desk_doctor_checks(
             both_desks.append(pid)
         elif setsweep_desk.is_dir() and not kettle_desk.exists():
             legacy_only.append(pid)
-        desk = kettle_desk if kettle_desk.exists() or not setsweep_desk.exists() else setsweep_desk
+        desk = kettle_desk if kettle_desk.exists() or not setsweep_desk.is_dir() else setsweep_desk
         if not desk.is_dir():
             # Unfounded / never-opened desk: registry entry alone is fine.
             continue

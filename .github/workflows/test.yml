@@ -306,10 +306,10 @@ jobs:
           python-version: "3.14"
       - name: Check vendored statics against their pins
         run: python3 tools/check_vendored.py
-      - name: Query OSV for advisories on pinned versions
-        run: python3 tools/check_vendored.py --osv
       - name: Check contract integers against API.md
         run: python3 tools/check_contract.py
+      - name: Query OSV for advisories on pinned versions
+        run: python3 tools/check_vendored.py --osv
 
   lexicon:
     # The prompt corpus and the copy catalog are where vocabulary drift reaches a

@@ -73,7 +73,7 @@ root = Path.cwd()
 # Mirror of server.desk_dir(): prefer .kettle, fall back to a .setsweep desk
 # only when no .kettle exists.
 desk = root / ".kettle" if (root / ".kettle").exists() else \
-    (root / ".setsweep" if (root / ".setsweep").exists() else root / ".kettle")
+    (root / ".setsweep" if (root / ".setsweep").is_dir() else root / ".kettle")
 rt = desk / "runtime"
 qpath = rt / "queue.json"
 today = date.today().isoformat()
@@ -168,7 +168,7 @@ class StepFail(Exception):
 def _desk_for(root: Path) -> Path:
     """Mirror of server.desk_dir(): .kettle wins, .setsweep when alone, else .kettle."""
     k, s = root / ".kettle", root / ".setsweep"
-    return k if k.exists() or not s.exists() else s
+    return k if k.exists() or not s.is_dir() else s
 
 
 def _empty_queue(curated: str = "awaiting founding curation") -> str:
