@@ -7,6 +7,7 @@ exercised here (it spawns the `claude` CLI); its logic is the thin loop around t
 """
 
 import json
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -42,6 +43,14 @@ class ResolveIntakeTest(unittest.TestCase):
         runtime = w._runtime_dir({"id": "x", "root": str(self.tmp)})
         self.assertEqual(runtime, (self.tmp / ".setsweep" / "runtime").resolve())
         self.assertFalse((self.tmp / ".kettle").exists())
+
+    def test_runtime_refuses_desk_symlink_leading_outside_root(self):
+        outside = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, outside, True)
+        (self.tmp / ".kettle").symlink_to(outside, target_is_directory=True)
+        with self.assertRaises(ValueError):
+            w._runtime_dir({"id": "x", "root": str(self.tmp)})
+        self.assertFalse((outside / "runtime").exists())
 
     def test_root_watch_and_absolute(self):
         proj = {"id": "x", "root": str(self.tmp),

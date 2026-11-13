@@ -124,7 +124,15 @@ def _desk_dir(proj: dict) -> Path:
 def _runtime_dir(proj: dict) -> Path:
     """Mirrors server.runtime_dir(): volatile state lives at <root>/.kettle/runtime/ (inside
     the agent's project-root fence). If you sync the tree, exclude .kettle/runtime/."""
-    d = _desk_dir(proj) / "runtime"
+    root = Path(proj["root"]).expanduser().resolve()
+    desk = _desk_dir(proj)
+    d = desk / "runtime"
+    for candidate in (desk, d):
+        if candidate.is_symlink() and not candidate.resolve().is_relative_to(root):
+            # Mirrors server.runtime_dir's guard — a desk symlink leading outside
+            # the root would move every watcher write outside the fence.
+            raise ValueError(f"desk directory {candidate} is a symlink leading outside "
+                             f"the project ({candidate.resolve()}) — refusing to use it")
     d.mkdir(parents=True, exist_ok=True)
     return d
 
