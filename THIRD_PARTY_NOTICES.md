@@ -2,7 +2,7 @@
 
 kettle bundles the following assets, each under its own license:
 
-- **marked** (`static/marked.min.js`) — a Markdown parser, MIT License.
+- **marked** 18.2.0 (`static/marked.min.js`) — a Markdown parser, MIT License.
   https://github.com/markedjs/marked
 - **DOMPurify** 3.4.17 (`static/purify.min.js`) — HTML sanitizer (allowlist XSS
   defense for rendered markdown), dual-licensed Apache-2.0 OR MPL-2.0.
