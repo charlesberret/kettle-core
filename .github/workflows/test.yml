@@ -247,6 +247,56 @@ jobs:
           print("pipx-style kettle:", out)
           PY
 
+  family:
+    # check_family.py needs all three Kettle repos as sibling git checkouts under
+    # one parent. Both siblings are public today; if one goes private, a
+    # read-scoped PAT must be set as KETTLE_FAMILY_READ_TOKEN. Without it the
+    # checkout fails the job loudly — a missing sibling is never silently
+    # skipped (check_family.py exits 2 naming it).
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: kettle-core
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: kettle-core
+      - uses: actions/checkout@v4
+        with:
+          repository: charlesberret/kettle-desktop
+          path: kettle-desktop
+          token: ${{ secrets.KETTLE_FAMILY_READ_TOKEN || github.token }}
+      - uses: actions/checkout@v4
+        with:
+          repository: charlesberret/kettle-vscode
+          path: kettle-vscode
+          token: ${{ secrets.KETTLE_FAMILY_READ_TOKEN || github.token }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - name: Check family status, contract compatibility, and clean trees
+        run: python3 tools/check_family.py --require-clean
+
+  vendored:
+    # The vendored statics are supply-chain surface: purify.min.js sanitises
+    # every rendered brief, and a drifted file or a pinned version with a known
+    # advisory is invisible to the suite. The pin check is offline; --osv asks
+    # api.osv.dev and exits 2 on network failure — a failed check, not a pass.
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - name: Check vendored statics against their pins
+        run: python3 tools/check_vendored.py
+      - name: Query OSV for advisories on pinned versions
+        run: python3 tools/check_vendored.py --osv
+
   lexicon:
     # The prompt corpus and the copy catalog are where vocabulary drift reaches a
     # user: an LLM mirrors the casing it is shown, so a term misspelled in a prompt
