@@ -150,7 +150,15 @@ the tagged RC.
   STRANGER OK sweep — e-alpha archived; comment consumed
   STRANGER OK close — desk reads founded; .kettle only
   ```
-- [ ] Test the oldest supported Python and a current Python on macOS and Linux. (rehearsal at `e0a08b7`: python3.14 leg PASS, python3.15.2 primary PASS — rehearsal logs sit with the maintainer; python3.11 absent on this machine → held; Linux leg runs in CI after push — maintainer's)
+- [x] Test the oldest supported Python and a current Python on macOS. (Linux leg runs in CI after push — maintainer's)
+  Pass: `python -m pytest -q` in the clean worktree at `cb77078`
+  Host: release machine (macOS arm64)
+  Commit: `cb77078`
+  Date: 2026-11-13
+  ```
+  python3.15.2 (primary): 826 passed, 1 skipped, 127 subtests in 170.18s
+  python3.11 (uv-managed):  826 passed, 1 skipped, 127 subtests in 171.48s
+  ```
 
 ## Manual behavior
 
