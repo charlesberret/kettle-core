@@ -11,6 +11,7 @@ PATH it fails loudly on a syntax error; where node is absent it skips with an ho
 message rather than passing silently.
 """
 
+import json
 import re
 import shutil
 import subprocess
@@ -313,6 +314,222 @@ class ViewportRitualRegressionBar(unittest.TestCase):
         self.assertIn("ev.t === 'activity'", stream)
         self.assertIn("setSpinLabel", stream)
         self.assertIn("'/api/compact'", self.function("runCompact"))
+
+    def test_post_found_selection_skips_proposal_and_desk_apparatus(self):
+        reveal = self.function("revealQueue")
+        self.assertIn("opts.selectFirst", reveal)
+        self.assertIn("select(", reveal)
+        self.assertIn("!isProposalEntry(", reveal)
+        for name in (
+            "founding-answers.md",
+            "PROJECT.md",
+            "MEMORY.md",
+            "FAMILIARITY.md",
+            "SWEEP-ACTIONS.md",
+            "review-program.md",
+        ):
+            self.assertIn(name, reveal)
+
+    @unittest.skipIf(NODE is None, "node not on PATH — frontend syntax gate skipped")
+    def test_select_first_takes_the_content_row_when_a_proposal_is_pending_ahead(self):
+        is_proposal_src = function_source(self.html, "isProposalEntry")
+        reveal_queue_src = function_source(self.html, "revealQueue")
+        script = "\n".join(
+            [
+                "let Q = null;",
+                "const recorded = [];",
+                "const entries = [",
+                "  {",
+                '    id: "desk-proposal",',
+                '    status: "pending",',
+                '    path: "/tmp/proj/.kettle/DESK-PROPOSAL.md",',
+                '    founding_phase: "proposal",',
+                '    title: "Proposal",',
+                '    urgency: "now",',
+                '    ask: ""',
+                "  },",
+                "  {",
+                '    id: "alpha",',
+                '    status: "pending",',
+                '    path: "/tmp/proj/alpha.md",',
+                '    title: "Alpha",',
+                '    urgency: "now",',
+                '    ask: "read"',
+                "  }",
+                "];",
+                "async function jget(){ return { entries }; }",
+                "function renderQueue(){}",
+                "function addMsg(){}",
+                "async function select(id){ recorded.push(id); }",
+                "const document = { body: { classList: { remove(){} } } };",
+                is_proposal_src,
+                reveal_queue_src,
+                "revealQueue('t', {selectFirst: true}).then(() => {",
+                "  console.log(JSON.stringify(recorded));",
+                "});",
+            ]
+        )
+        with tempfile.NamedTemporaryFile(
+            "w", suffix=".js", delete=False, encoding="utf-8"
+        ) as fh:
+            fh.write(script)
+            tmp = fh.name
+        try:
+            proc = subprocess.run(
+                [NODE, tmp], capture_output=True, text=True, check=False
+            )
+        finally:
+            Path(tmp).unlink(missing_ok=True)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(json.loads(proc.stdout.strip()), ["alpha"])
+
+    @unittest.skipIf(NODE is None, "node not on PATH — frontend syntax gate skipped")
+    def test_select_first_skips_a_pending_founding_answers_file(self):
+        is_proposal_src = function_source(self.html, "isProposalEntry")
+        reveal_queue_src = function_source(self.html, "revealQueue")
+        script = "\n".join(
+            [
+                "let Q = null;",
+                "const recorded = [];",
+                "const entries = [",
+                "  {",
+                '    id: "answers",',
+                '    status: "pending",',
+                '    path: "/tmp/proj/.kettle/founding-answers.md",',
+                '    title: "Answers",',
+                '    urgency: "now",',
+                '    ask: ""',
+                "  },",
+                "  {",
+                '    id: "alpha",',
+                '    status: "pending",',
+                '    path: "/tmp/proj/alpha.md",',
+                '    title: "Alpha",',
+                '    urgency: "now",',
+                '    ask: "read"',
+                "  }",
+                "];",
+                "async function jget(){ return { entries }; }",
+                "function renderQueue(){}",
+                "function addMsg(){}",
+                "async function select(id){ recorded.push(id); }",
+                "const document = { body: { classList: { remove(){} } } };",
+                is_proposal_src,
+                reveal_queue_src,
+                "revealQueue('t', {selectFirst: true}).then(() => {",
+                "  console.log(JSON.stringify(recorded));",
+                "});",
+            ]
+        )
+        with tempfile.NamedTemporaryFile(
+            "w", suffix=".js", delete=False, encoding="utf-8"
+        ) as fh:
+            fh.write(script)
+            tmp = fh.name
+        try:
+            proc = subprocess.run(
+                [NODE, tmp], capture_output=True, text=True, check=False
+            )
+        finally:
+            Path(tmp).unlink(missing_ok=True)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(json.loads(proc.stdout.strip()), ["alpha"])
+
+    @unittest.skipIf(NODE is None, "node not on PATH — frontend syntax gate skipped")
+    def test_select_first_puts_the_content_file_in_the_editor(self):
+        """selectFirst loads the content file into #editor and hands it to renderMeta.
+
+        The proposal and founding-answers.md are pending ahead of the content row.
+        """
+        is_proposal_src = function_source(self.html, "isProposalEntry")
+        reveal_queue_src = function_source(self.html, "revealQueue")
+        select_src = function_source(self.html, "select")
+        script = "\n".join(
+            [
+                "let Q = null;",
+                "let cur = null;",
+                "let dirty = false;",
+                "let PROJECT = 't';",
+                "let pendingMsgs = [];",
+                "let cachedLineCount = 0;",
+                "const SETTINGS = { unwrap: false };",
+                "const editor = { value: '', scrollTop: 0, style: {} };",
+                "const meta = [];",
+                "const entries = [",
+                "  {",
+                '    id: "desk-proposal",',
+                '    status: "pending",',
+                '    path: "/tmp/proj/.kettle/DESK-PROPOSAL.md",',
+                '    founding_phase: "proposal",',
+                '    title: "Proposal",',
+                '    urgency: "now",',
+                '    ask: ""',
+                "  },",
+                "  {",
+                '    id: "answers",',
+                '    status: "pending",',
+                '    path: "/tmp/proj/.kettle/founding-answers.md",',
+                '    title: "Answers",',
+                '    urgency: "now",',
+                '    ask: ""',
+                "  },",
+                "  {",
+                '    id: "alpha",',
+                '    status: "pending",',
+                '    path: "/tmp/proj/alpha.md",',
+                '    title: "Alpha",',
+                '    urgency: "now",',
+                '    ask: "read this first"',
+                "  }",
+                "];",
+                "async function jget(url){",
+                "  if(String(url).indexOf('/api/file') === 0) return { content: 'alpha body\\n' };",
+                "  return { entries };",
+                "}",
+                "function $(id){",
+                "  if(id === 'editor') return editor;",
+                "  return { value: '', innerHTML: '', style: {}, textContent: '' };",
+                "}",
+                "function renderMeta(e){ meta.push(e); }",
+                "function exitInterview(){}",
+                "function setProposingChrome(){}",
+                "function renderQueue(){}",
+                "function commentMark(){}",
+                "function setFname(){}",
+                "function closeFind(){}",
+                "function setDirty(){}",
+                "function refreshMetaWords(){}",
+                "function clearBand(){}",
+                "function editorLineCount(){ return 1; }",
+                "function setMode(){}",
+                "function refreshEditorChrome(){}",
+                "function addMsg(){}",
+                "async function save(){}",
+                "const document = { body: { classList: { remove(){} } } };",
+                is_proposal_src,
+                reveal_queue_src,
+                select_src,
+                "revealQueue('t', {selectFirst: true}).then(() => {",
+                "  const last = meta[meta.length - 1] || {};",
+                "  console.log(JSON.stringify({ value: editor.value, metaId: last.id || null }));",
+                "});",
+            ]
+        )
+        with tempfile.NamedTemporaryFile(
+            "w", suffix=".js", delete=False, encoding="utf-8"
+        ) as fh:
+            fh.write(script)
+            tmp = fh.name
+        try:
+            proc = subprocess.run(
+                [NODE, tmp], capture_output=True, text=True, check=False
+            )
+        finally:
+            Path(tmp).unlink(missing_ok=True)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        got = json.loads(proc.stdout.strip())
+        self.assertEqual(got["value"], "alpha body\n")
+        self.assertEqual(got["metaId"], "alpha")
 
 
 @unittest.skipIf(NODE is None, "node not on PATH — frontend syntax gate skipped")

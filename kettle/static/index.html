@@ -6613,13 +6613,18 @@ async function revealQueue(pid, opts){
     Q = await jget('/api/queue?project=' + encodeURIComponent(pid));
     renderQueue();
     document.body.classList.remove('proposing', 'founding');
-    const pending = Q.entries.filter(e => e.status !== 'approved' && !isProposalEntry(e));
+    const deskFiles = new Set([
+      'founding-answers.md', 'PROJECT.md', 'MEMORY.md',
+      'FAMILIARITY.md', 'SWEEP-ACTIONS.md', 'review-program.md'
+    ]);
+    const isDeskFile = e => deskFiles.has(String((e && e.path) || '').replace(/\\/g, '/').split('/').pop());
+    const pending = Q.entries.filter(e => e.status !== 'approved' && !isProposalEntry(e) && !isDeskFile(e));
     if(pending.length){
       const lines = pending.map(e => '• ' + e.title + ' (' + e.urgency + ') — ' + (e.ask || ''));
       addMsg('sys', 'now in the queue:');
       addMsg('agent', lines.join('\n'));
-      addMsg('sys', 'select an entry on the left when ready — this chat stays.');
       if(opts.selectFirst) await select(pending[0].id);
+      else addMsg('sys', 'select an entry on the left when ready — this chat stays.');
     } else {
       addMsg('sys', 'the agent filed no content entries — see its report above; reselect the project to resume founding.');
     }

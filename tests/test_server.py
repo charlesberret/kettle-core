@@ -1275,6 +1275,10 @@ class EndpointTests(ServerFixture):
             with urllib.request.urlopen(req2, timeout=10) as r2:
                 r2.read()
             self.assertEqual(server.load_interview(self.proj())["status"], "founded")
+            self.assertFalse((server.desk_dir(self.proj()) / "founding-answers.md").exists())
+            pending = [e for e in server.load_queue(self.proj())["entries"]
+                       if e.get("status") == "pending"]
+            self.assertTrue(pending[0]["path"].endswith("alpha.md"))
         finally:
             server.CLAUDE = saved
 
