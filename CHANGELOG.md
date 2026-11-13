@@ -11,6 +11,18 @@ and Desk schema have their own integer contract versions.
   job running `python3 tools/check_family.py --require-clean` across sibling checkouts
   of `kettle-core`, `kettle-desktop`, and `kettle-vscode`. Missing checkouts or
   incompatible contracts fail loudly. Unit coverage added in `tests/test_check_family.py`.
+- **Vendored statics pin check.** `tools/vendored-pins.json` pins the shipped
+  `purify.min.js` and `marked.min.js` by version and sha256, and
+  `tools/check_vendored.py` verifies file hash, header version, and the
+  `THIRD_PARTY_NOTICES.md` line offline. `--osv` additionally queries
+  api.osv.dev for advisories on the pinned versions and exits 2 on network
+  failure. A CI `vendored` job runs both. Covered by `tests/test_vendored.py`.
+- **Scripted stranger sitting.** `tools/stranger_sitting.py` walks a complete
+  sitting — register, interview, propose, found, approve, comment, sweep,
+  close — on an ephemeral port with an isolated HOME, project registry, and
+  stub curator, asserting that approve alone applies and transmits nothing
+  and that no `.setsweep/` desk is written. `tests/test_stranger_sitting.py`
+  runs it as a subprocess, and CI runs it against the installed wheel.
 - **Versioned sitting scores.** `tools/judge/` hashes a rubric's dimensions and
   body, runs each scenario through a caller-supplied command, and writes `scores.json` in
   scenario order. `judge verify` recomputes the hash. The founding scenarios
@@ -269,6 +281,14 @@ and Desk schema have their own integer contract versions.
   nothing headless in grok 1.0.50. The interview now passes deny rules for every built-in
   tool group and every MCP tool. Checked live against a canary file: about 30 routes
   tried, none read it; only xAI-hosted web/X search still runs.
+- **Vendored DOMPurify bumped 3.2.6 → 3.4.17.** The shipped 3.2.6 carried 22
+  OSV advisories (e.g. GHSA-v8jm-5vwx-cfxm, XSS, fixed in 3.2.7); 3.4.17 is
+  byte-identical between the npm tarball and the GitHub release asset, and
+  OSV reports none. `tools/check_vendored.py --osv` now gates this in CI.
+- **Vendored marked bumped 12.0.2 → 18.2.0.** Upstream no longer ships a
+  minified build, so `marked.min.js` now carries the published
+  `lib/marked.umd.js` bytes; OSV clean on both old and new versions. The
+  filename is unchanged (the page loads `/marked.min.js`).
 - Registered-root file fencing, loopback-only serving, deterministic founding
   survey, and staged egress remain release invariants.
 - Localhost HTTP hardening: per-boot `X-Kettle-Token` (discovery file mode 0600),
