@@ -1492,7 +1492,9 @@ def register_project(name: str, root: str, kit: str | None = None,
         data["projects"].append(proj)
         PROJECTS_PATH.parent.mkdir(parents=True, exist_ok=True)
         atomic_write(PROJECTS_PATH, json.dumps(data, indent=2, ensure_ascii=False))
-    (rp / ".kettle").mkdir(parents=True, exist_ok=True)   # new durable desk dir
+    # Seed through desk_dir(): a folder carrying only a legacy .setsweep/ desk
+    # is adopted in place — never create a parallel .kettle/ (split state).
+    desk_dir(proj).mkdir(parents=True, exist_ok=True)
     qp = queue_path(proj)
     if not qp.exists():
         atomic_write(qp, json.dumps(

@@ -570,6 +570,23 @@ class HelperTests(Base):
         q = json.loads(server.queue_path(proj).read_text())
         self.assertEqual(q["curated"], "awaiting founding curation")
 
+    def test_register_project_adopts_setsweep_desk(self):
+        # A folder carrying only a legacy .setsweep/ desk is adopted in place —
+        # register must never create a parallel .kettle/ (split writable state).
+        folder = self.tmp / "legacy"
+        (folder / ".setsweep" / "runtime").mkdir(parents=True)
+        (folder / ".setsweep" / "runtime" / "queue.json").write_text(
+            json.dumps({"curated": "legacy", "entries": [{"id": "lm"}]}))
+        proj = server.register_project("Legacy", str(folder), note="drafts")
+        self.assertFalse((folder / ".kettle").exists())
+        self.assertEqual(server.desk_dir(proj), (folder / ".setsweep").resolve())
+        q = json.loads(server.queue_path(proj).read_text())
+        self.assertEqual(q["entries"], [{"id": "lm"}])           # not clobbered
+        self.assertTrue(
+            (folder / ".setsweep" / "outbound" / "README.md").is_file())
+        self.assertTrue(
+            (folder / ".setsweep" / "runtime" / "session.json").is_file())
+
     def test_register_project_duplicate_raises(self):
         folder = self.tmp / "dup"; folder.mkdir()
         server.register_project("Dup", str(folder))
