@@ -1472,10 +1472,14 @@ def register_project(name: str, root: str, kit: str | None = None,
     if problem:
         raise ValueError(problem)
     pid = project_id_for(name)
+    if root_raw.startswith("~") or Path(root_raw).is_absolute():
+        root_stored = root_raw.rstrip("/") or root_raw  # ~-form preserved as given
+    else:
+        root_stored = str(rp)  # relative roots drift with the caller's cwd
     proj = {
         "id": pid,
         "name": name,
-        "root": root_raw.rstrip("/") or root_raw,  # ~-form preserved as given
+        "root": root_stored,
     }
     if kit in kits.KINDS:                          # the user's pick (no auto-detection)
         proj["kit"] = kit

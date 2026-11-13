@@ -13,7 +13,7 @@ Three ways in. Pick by what you are: a user, a stranger with no Python, or a con
 |---|---|---|
 | To use Kettle | Clone, then `python3 -m venv ~/.kettle-venv && ~/.kettle-venv/bin/pip install -e .` and link `~/.kettle-venv/bin/kettle` onto your PATH (see the README) | `kettle` on PATH, with no other Python packages to install (verified: editable install yields the console scripts — pyproject.toml:42–44; deps :27) |
 | No Python at all | Build the binary from a checkout (see [Standalone binary](#standalone-binary)) | One 9 MB file; sitting, kits and interpreter are inside it (verified: bundle contents — packaging/kettle.spec packages static/+kits+interpreter; DRAFT — needs maintainer check: 9 MB size not stated in tree) |
-| To work on Kettle | Clone, then `python3 -m venv .venv && .venv/bin/pip install -e .` | Editable checkout: docs, kits and prompts edit in place (verified: package data maps to the kettle/ tree — pyproject.toml:59–64) |
+| To work on Kettle | Clone, then `python3 -m venv .venv && .venv/bin/pip install -e '.[dev]'` | Editable checkout: docs, kits and prompts edit in place (verified: package data maps to the kettle/ tree — pyproject.toml:59–64) |
 
 Kettle is not on PyPI yet, and there are no release downloads yet. A package named `kettle` on PyPI is an unrelated project; do not install it for Kettle. DRAFT — needs maintainer check: PyPI namespace state is external (nothing in this tree publishes)
 
@@ -75,9 +75,9 @@ bundle re-extracts itself to a temp directory each time.
 git clone https://github.com/charlesberret/kettle-core.git  # verified: = pyproject.toml:31
 cd kettle-core                                              # verified: clone dir name
 python3 -m venv .venv                                       # verified: stdlib venv
-.venv/bin/pip install -e .                                  # verified: pyproject.toml [project.scripts]
+.venv/bin/pip install -e '.[dev]'                           # verified: pyproject.toml [project.scripts] + [project.optional-dependencies] dev
 .venv/bin/kettle doctor                                     # verified: cli.py:1308 (ran → all green)
-python3 -m pytest -q                                        # verified: suite ran 2026-11-13 → 797 passed, 127 subtests in 166 s
+.venv/bin/python -m pytest -q                               # verified: suite ran 2026-11-13 → 797 passed, 127 subtests in 166 s — use the venv's python: a system python3 tests a different interpreter
 ```
 
 **Reinstall rule.** The installable unit is the `kettle/` package. If `kettle doctor`

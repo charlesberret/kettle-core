@@ -587,6 +587,19 @@ class HelperTests(Base):
         self.assertTrue(
             (folder / ".setsweep" / "runtime" / "session.json").is_file())
 
+    def test_register_project_relative_root_stored_resolved(self):
+        # "." must not drift to whatever cwd a later command runs from —
+        # the stored root is the resolved absolute path.
+        folder = self.tmp / "dotproj"; folder.mkdir()
+        cwd = os.getcwd()
+        os.chdir(folder)
+        try:
+            proj = server.register_project("Dot", ".")
+        finally:
+            os.chdir(cwd)
+        self.assertEqual(proj["root"], str(folder.resolve()))
+        self.assertEqual(server.desk_dir(proj), (folder / ".kettle").resolve())
+
     def test_register_project_duplicate_raises(self):
         folder = self.tmp / "dup"; folder.mkdir()
         server.register_project("Dup", str(folder))
