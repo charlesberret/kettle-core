@@ -11,12 +11,12 @@ the tagged RC.
 ## Source release
 
 - [x] `python3 -m pytest` passes serially.
-  Pass: `.venv/bin/python -m pytest -q --tb=line` (editable install, matching CI's `pip install -e '.[dev]'`)
+  Pass: `.venv/bin/python -m pytest -q` (editable install, matching CI's `pip install -e '.[dev]'`)
   Host: release machine (macOS arm64), clean worktree
-  Commit: `cb77078`
+  Commit: `0ba2273`
   Date: 2026-11-13
   ```
-  826 passed, 1 skipped, 127 subtests passed in 170.18s (0:02:50)
+  827 passed, 1 skipped, 127 subtests passed in 176.16s (0:02:56)
   ```
   A bare checkout without dist metadata fails
   `test_install_doctor_green_when_one_install_loads`; that is the install
