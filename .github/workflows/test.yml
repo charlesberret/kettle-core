@@ -229,6 +229,16 @@ jobs:
               except subprocess.TimeoutExpired:
                   proc.kill()
           PY
+      - name: Stranger sitting against the installed wheel
+        run: |
+          # stranger_sitting.py spawns `sys.executable -m kettle.server` with
+          # cwd + PYTHONPATH pinned to the script's grandparent dir. Run
+          # in-tree that is the checkout itself, so `import kettle` would hit
+          # the source tree — a copy under /tmp plus the wheel venv's python
+          # makes the same machinery resolve to the installed wheel.
+          mkdir -p /tmp/stranger-tool
+          cp tools/stranger_sitting.py /tmp/stranger-tool/
+          /tmp/kettle-wheel-venv/bin/python /tmp/stranger-tool/stranger_sitting.py
       - name: pipx-style isolated install smoke
         run: |
           # Mimic pipx: isolated venv + console scripts on PATH, no source checkout.
