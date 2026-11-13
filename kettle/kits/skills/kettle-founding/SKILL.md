@@ -47,7 +47,7 @@ no turn that upgrades your reply into ticked options.
 7. **Found** — only after the user approves the proposal (`/api/found` / the Approve control while proposing
    control). That is a separate write-armed turn (`kits/prompts/found.md`): it reads the
    approved (possibly user-edited) proposal and writes the rest of the desk apparatus —
-   `PROJECT.md`, `MEMORY.md`, `FAMILIARITY.md`, `founding-answers.md`,
+   `PROJECT.md`, `MEMORY.md`, `FAMILIARITY.md`,
    `SWEEP-ACTIONS.md`, `review-program.md` — and files the first queue batch.
 
 ## Do not

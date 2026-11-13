@@ -2,8 +2,7 @@
 1. THE CHARTER — write {desk_dir}/PROJECT.md (~80 lines). Open with a **## Your Words** section quoting the user's founding sentence verbatim (see THE USER'S FOUNDING SENTENCE block above, if present) — nothing precedes it.
 2. THE MEMORY — seed {desk_dir}/MEMORY.md (stated + file-attested only).
 2b. THE FAMILIARITY — seed {desk_dir}/FAMILIARITY.md (~120 lines).
-2c. FOUNDING ANSWERS — write {desk_dir}/founding-answers.md from the interview if any.
-2d. SWEEP ACTIONS — write {desk_dir}/SWEEP-ACTIONS.md.
+2c. SWEEP ACTIONS — write {desk_dir}/SWEEP-ACTIONS.md.
 3. THE PROGRAM — write {desk_dir}/review-program.md.
 4. THE FIRST QUEUE — populate {queue_path} with 5–10 content entries (not a proposal placeholder). Honest briefs to the cold re-entry BRIEF STANDARD (schema appended below this prompt). Set curated field.
 5. Final message: desk standing, first batch, select first entry.)

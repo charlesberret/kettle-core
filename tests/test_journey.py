@@ -142,8 +142,7 @@ class Proposal(unittest.TestCase):
         hs = headings(prompt("propose"))
         self.assertEqual(
             ["What This Project Is", "What You Want From It", "The First Files",
-             "What I Won't Change", "Others Working Here", "When You Finish a Batch",
-             "Questions I Still Have"], hs)
+             "What I Won't Change"], hs)
 
     def test_the_old_process_sections_are_gone(self):
         p = prompt("propose")
@@ -163,6 +162,15 @@ class Founding(unittest.TestCase):
 
     def test_first_batch_starts_with_the_files_they_approved(self):
         self.assertIn("Start from the proposal's The First Files", prompt("found"))
+
+    def test_does_not_write_founding_answers(self):
+        found = prompt("found")
+        found_legacy = prompt("found-legacy")
+        skill = (KITS / "skills" / "kettle-founding" / "SKILL.md").read_text(encoding="utf-8")
+        for text in (found, found_legacy, skill):
+            self.assertNotIn("write {desk_dir}/founding-answers.md", text)
+        for text in (found_legacy, skill):
+            self.assertNotIn("founding-answers.md", text)
 
 
 class Rounds(unittest.TestCase):

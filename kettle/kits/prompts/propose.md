@@ -9,9 +9,6 @@ The proposal is the one thing the user approves before you start work, so make i
    ## What You Want From It — what they want from a second reader here, in their words. Quote them. This section carries forward into the project notes and decides which files you show them later, so get it right and keep it short.
    ## The First Files — the heart of the proposal. Three to seven real paths from the survey (greenfield: the first files you would create), each with one line on why it comes first, tied to something they said. A user should be able to read this list and know exactly what working with you will look like.
    ## What I Won't Change — files or kinds of change you will leave alone, named plainly. Default to their history and logs, secrets, and anything already published, unless the conversation said otherwise.
-   ## Others Working Here — only if the survey or conversation found other agents or people working in this folder. Say who, and that nothing you mark here reaches them until the user approves it. Omit otherwise.
-   ## When You Finish a Batch — only if they asked for something extra when a batch is done (a git commit, a note to someone). Omit otherwise.
-   ## Questions I Still Have — only real open questions. Omit if none.
    Keep it under ~70 lines. Precise enough that approving it is a real yes. Prefer the user's wording over yours.
 
 2. THE QUEUE — set {queue_path} to JSON with a single pending entry (schema below) for that proposal file ONLY:
