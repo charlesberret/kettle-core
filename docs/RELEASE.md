@@ -44,7 +44,21 @@ the tagged RC.
   ```
   (clean, exit 0)
   ```
-- [ ] `kettle/kettle_contract.py` matches the documented API and Desk behavior. (integers API_VERSION = 0 / DESK_SCHEMA_VERSION = 0 verified against API.md by route-table pass; formal re-check queued after the API.md rewrite lands, at integrate)
+- [x] `kettle/kettle_contract.py` matches the documented API and Desk behavior.
+  Pass: `python3 tools/check_contract.py`
+  Host: release machine (macOS arm64)
+  Commit: `083ded4`
+  Date: 2026-11-13
+  ```
+  OK   contract integers API_VERSION=0 DESK_SCHEMA_VERSION=0
+  OK   identity() single-source api_version<-API_VERSION desk_schema_version<-DESK_SCHEMA_VERSION
+  OK   /api/ping advertises identity() server.py spreads kettle_contract.identity()
+  OK   API.md "api_version" claims 0 at line(s) 33
+  OK   API.md "desk_schema_version" claims 0 at line(s) 34
+  exit=0
+  ```
+  (The checker fails on a contradicting integer or silence — rerun it after
+  any API.md contract-text change.)
 - [x] The changelog names compatibility, migration, and security changes.
   Pass: read of `CHANGELOG.md` Unreleased section
   Host: release machine (macOS arm64)
