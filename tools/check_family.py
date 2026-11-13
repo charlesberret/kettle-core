@@ -40,7 +40,8 @@ def is_checkout(repo: Repo) -> bool:
 
 
 def dirty(repo: Repo) -> bool:
-    return bool(git_value(repo, "status", "--porcelain"))
+    return bool(git_value(repo, "status", "--porcelain",
+                          "--untracked-files=all"))
 
 
 def json_object(path: Path) -> dict:

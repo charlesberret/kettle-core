@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import sys
 import urllib.request
 from pathlib import Path
@@ -66,12 +67,13 @@ def check_file(root: Path, rel: str, meta: dict, notices: str) -> list[str]:
     if digest != meta["sha256"]:
         failures.append(f"sha256 {digest} != pinned {meta['sha256']}")
     header = path.read_bytes()[:HEADER_BYTES].decode("utf-8", errors="replace")
-    if meta["version"] not in header:
+    vpat = r"(?<![\d.])" + re.escape(meta["version"]) + r"(?![\d.])"
+    if not re.search(vpat, header):
         failures.append(f"version {meta['version']} not in file header")
     block = notices_block(notices, meta["package"], path.name)
     if block is None:
         failures.append(f"no {meta['package']} entry in THIRD_PARTY_NOTICES.md")
-    elif meta["version"] not in block:
+    elif not re.search(vpat, block):
         failures.append(f"notices entry lacks version {meta['version']}")
     return failures
 
