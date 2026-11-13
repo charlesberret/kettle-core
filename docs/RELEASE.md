@@ -13,10 +13,10 @@ the tagged RC.
 - [x] `python3 -m pytest` passes serially.
   Pass: `.venv/bin/python -m pytest -q --tb=line` (editable install, matching CI's `pip install -e '.[dev]'`)
   Host: release machine (macOS arm64), clean worktree
-  Commit: `6e163b4`
+  Commit: `cb77078`
   Date: 2026-11-13
   ```
-  811 passed, 1 skipped, 127 subtests passed in 152.11s (0:02:32)
+  826 passed, 1 skipped, 127 subtests passed in 170.18s (0:02:50)
   ```
   A bare checkout without dist metadata fails
   `test_install_doctor_green_when_one_install_loads`; that is the install
@@ -24,9 +24,10 @@ the tagged RC.
 - [x] `python3 tools/check_family.py --require-clean` passes with supported
   adapter checkouts.
   Pass: `python3 tools/check_family.py --require-clean --desktop <kettle-desktop> --vscode <kettle-vscode>`
-  Host: release machine (macOS arm64), clean worktree (core detached,
-  clean; both siblings clean)
-  Commit: `6e163b4`
+  Host: release machine (macOS arm64), clean detached worktree (the working
+  tree holds untracked maintainer drafts, which the gate now counts — it is
+  doing its job)
+  Commit: `bcf95e6`
   Date: 2026-11-13
   ```
   contracts core(api=0, desk=0)
@@ -34,6 +35,9 @@ the tagged RC.
     vscode   api=[0], desk=[0] => compatible
   exit=0
   ```
+  The gate runs `git status --porcelain --untracked-files=all` so a
+  `status.showUntrackedFiles=no` config cannot hide a dirty tree
+  (regression test: `test_untracked_files_hidden_by_git_config_still_fail_require_clean`).
   Note: the checker exits 2 with no sibling checkouts beside it — by design;
   the CI `family` job provides them.
 - [x] `git diff --check` is clean.
@@ -75,7 +79,7 @@ the tagged RC.
   Pass: `git ls-files | xargs grep -l` for owner paths, internal issue
   identifiers and house terms
   Host: release machine (macOS arm64)
-  Commit: `1ff8067`
+  Commit: `bcf95e6`
   Date: 2026-11-13
   ```
   only hit: tools/judge rubric template's literal TODO(patron) markers —
@@ -98,16 +102,17 @@ the tagged RC.
 - [x] Build sdist and wheel from a clean tree. (real tag remains the maintainer's;
   the path was proven twice: a throwaway tag inside a `git clone --local` copy at
   `700f7c1`, and a `git archive` build of `1ff8067`)
-  Pass: `git archive --format=tar.gz -o kettle-rc.tar.gz 1ff8067` → unpack → `python -m build`
+  Pass: `git archive --format=tar.gz -o kettle-tip.tar.gz bcf95e6` → unpack → `python -m build`
   Host: release machine (macOS arm64)
-  Commit: `1ff8067`
+  Commit: `bcf95e6`
   Date: 2026-11-13
   ```
   Successfully built kettle-0.2.0.tar.gz and kettle-0.2.0-py3-none-any.whl
   ```
 - [x] Audit package contents for `static/`, kits, notices, and accidental local
   files.
-  Pass: `zipfile namelist()` on the `1ff8067` wheel
+  Pass: `zipfile namelist()` on the `1ff8067` wheel (unchanged file set at
+  `bcf95e6` — rebuild produced the same artifact names/counts)
   Host: release machine (macOS arm64)
   Commit: `1ff8067`
   Date: 2026-11-13
@@ -117,17 +122,17 @@ the tagged RC.
   ```
 - [x] Install the wheel in a clean virtual environment without the source tree
   on `sys.path`.
-  Pass: `python3 -m venv wv && wv/bin/pip install dist/kettle-0.2.0-py3-none-any.whl`
+  Pass: `python3 -m venv wv2 && wv2/bin/pip install dist2/kettle-0.2.0-py3-none-any.whl`
   Host: release machine (macOS arm64)
-  Commit: `1ff8067`
+  Commit: `bcf95e6`
   Date: 2026-11-13
   ```
-  import kettle -> .../wv/lib/python3.15/site-packages/kettle/__init__.py
+  import kettle -> .../wv2/lib/python3.15/site-packages/kettle/__init__.py
   ```
 - [x] Run `kettle doctor`, `kettle --help`, and a loopback ping.
   Pass: wheel venv, neutral cwd
   Host: release machine (macOS arm64)
-  Commit: `1ff8067`
+  Commit: `bcf95e6`
   Date: 2026-11-13
   ```
   kettle 0.2.0 (api 0, desk schema 0)
@@ -138,14 +143,17 @@ the tagged RC.
   state — returned all checks green.)
 - [x] Verify both canonical commands and any promised legacy aliases.
   Pass: `[project.scripts]` aliases (`kettle`, `kettle-web`) resolve in the wheel
-  venv — same install as the doctor run above.
+  venv — same install as the doctor run above (re-verified on the `bcf95e6`
+  wheel: `kettle --version` → `kettle 0.2.0 (api 0, desk schema 0)`).
 - [x] Run the scripted stranger sitting against the installed wheel.
-  Pass: `wv/bin/python /tmp/stranger_sitting.py` (script copied out of the tree;
-  `import kettle` resolved to the wheel's site-packages; cwd outside the repo)
+  Pass: `<venv>/bin/python <tmp>/stranger_sitting.py` (script copied out of the
+  tree; `import kettle` resolved to `.../site-packages/kettle/__init__.py`;
+  cwd outside the repo; full run logged: all ten STRANGER OK lines, exit 0)
   Host: release machine (macOS arm64)
-  Commit: `1ff8067`
+  Commit: `bcf95e6` (wheel built from `git archive` of the same commit)
   Date: 2026-11-13
   ```
+  STRANGER OK register — project=stranger
   STRANGER OK approve — e-alpha bookmarked; tree hash unchanged; egress empty
   STRANGER OK sweep — e-alpha archived; comment consumed
   STRANGER OK close — desk reads founded; .kettle only
@@ -165,7 +173,7 @@ the tagged RC.
 - [x] Register a clean project; complete founding and inspect the generated Desk.
   Pass: `python3 tools/stranger_sitting.py`
   Host: release machine (macOS arm64)
-  Commit: `1ff8067`
+  Commit: `bcf95e6`
   Date: 2026-11-13
   ```
   STRANGER OK register — project=stranger
@@ -177,7 +185,7 @@ the tagged RC.
 - [x] Review, comment, approve, and sweep one entry.
   Pass: `python3 tools/stranger_sitting.py` (same run)
   Host: release machine (macOS arm64)
-  Commit: `1ff8067`
+  Commit: `bcf95e6`
   Date: 2026-11-13
   ```
   STRANGER OK comment
@@ -187,7 +195,7 @@ the tagged RC.
 - [x] Confirm approval alone did not apply or transmit work.
   Pass: `python3 tools/stranger_sitting.py` (same run)
   Host: release machine (macOS arm64)
-  Commit: `1ff8067`
+  Commit: `bcf95e6`
   Date: 2026-11-13
   ```
   STRANGER OK approve — e-alpha bookmarked; tree hash unchanged; egress empty
@@ -217,11 +225,16 @@ the tagged RC.
 - [x] Inspect staged egress and verify no outward transmission occurred.
   Pass: `python3 tools/stranger_sitting.py` (same run, and the wheel run)
   Host: release machine (macOS arm64)
-  Commit: `1ff8067`
+  Commit: `bcf95e6`
   Date: 2026-11-13
   ```
   STRANGER OK approve — e-alpha bookmarked; tree hash unchanged; egress empty
   ```
+
+- [ ] Literal INSTALL.md walkthrough in a clean account. (held — a scripted
+  walk at `d4911ad` reached registration and CLI commands but could not found
+  a desk because the sandbox curator was not logged in; the stranger script
+  covers the same path with a stub. Maintainer's hands for a real-curator run.)
 
 Kettle has no phone-home analytics. Release evidence is local test output,
 package contents, and an explicit dogfood record.
