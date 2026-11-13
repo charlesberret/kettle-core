@@ -64,8 +64,8 @@ contracts are still at `0`.
 - ~~Founding sentence required at add; quoted first in the charter.~~
 - Interview is a conversation (one mission question); sitting must not paint a
   confirmation-card form. Leftover card CSS/parser is cleanup.
-- Next (P5): four-heading proposal diet; Found lands on the first brief in the
-  editor; cut `founding-answers.md`.
+- ~~Four-heading proposal diet; Found lands on the first brief in the editor;
+  cut `founding-answers.md`.~~
 
 ## Now: themes and the CLI sitting editor
 

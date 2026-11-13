@@ -37,6 +37,11 @@ and Desk schema have their own integer contract versions.
 
 ### Changed
 
+- **Founding lands on the first content file.** The proposal has four headings
+  (What This Project Is, What You Want From It, The First Files, What I Won't
+  Change). Found keeps intent in `PROJECT.md` and does not write
+  `founding-answers.md`. After Approve, the editor opens on the first pending
+  content file and does not open a proposal or a desk file.
 - **Core's own messages use plain words.** The proposal entry core files when the agent
   doesn't (title "Proposal", not "Desk Proposal"), the "already set up" and "already
   finishing" notices, and the CLI help no longer say desk, found or curator. Found by the

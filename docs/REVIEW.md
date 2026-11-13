@@ -51,14 +51,17 @@ leftover card CSS.
    **founded** only when `PROJECT.md` exists **and** the queue has a content
    entry (not the proposal stub alone).
 
-P5 (proposal diet: four headings, cut `founding-answers.md`, Found lands on the
-first brief) is **not done**. `propose.md` still uses the older section list.
-Do not treat that leftover as the destination.
+P5 (proposal diet: four headings, no `founding-answers.md`, Found opens the
+first content file) is **done**. `propose.md` requires What This Project Is,
+What You Want From It, The First Files, and What I Won't Change, and no
+further heading. After Approve the editor opens on the first pending content
+file and does not open a proposal or a desk file.
 
-**Known sitting debt (P4):** `static/index.html` still contains confirmation-card
-parser/CSS. It must **not** upgrade agent GFM into a tick form. Agent chat
-renders GFM (headings, lists, task ticks) as display markdown. Flag remaining
-card machinery as cleanup, not as the product.
+**Sitting debt (P4) — paid:** `static/index.html` carries no confirmation-card
+parser/CSS; a search finds only the unrelated `#sweepconfirm` modal and the
+re-found offer modal (`#refoundmodal`). The invariant stands: the sitting must
+**not** upgrade agent GFM into a tick form. Agent chat renders GFM (headings,
+lists, task ticks) as display markdown.
 
 ## Current form (elsewhere)
 

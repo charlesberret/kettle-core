@@ -186,7 +186,7 @@ hand-edited queue, an older core). A viewport that only ever polls with `mutate=
    user revise and press Approve again.
 5. **SHOULD** disable Approve while the stream runs, so a second press cannot
    start a second founding.
-6. **SHOULD** reload the queue and select the first content entry once founded.
+6. **SHOULD** reload the queue and select the first pending content entry once founded: the editor opens on that content entry and does not open a proposal or a desk file (`founding-answers.md`, `PROJECT.md`, `MEMORY.md`, `FAMILIARITY.md`, `SWEEP-ACTIONS.md`, `review-program.md`).
 
 ### 3.6 Skip and refound
 - **MAY** let the user open an unfounded desk as-is (session-scoped skip). Do not persist it as
