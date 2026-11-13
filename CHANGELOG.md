@@ -5,35 +5,69 @@ and Desk schema have their own integer contract versions.
 
 ## Unreleased
 
-### Security
+### Added
 
-- **A registered folder's own agent config no longer runs in Kettle's turns.** A folder
-  someone adds may be a clone they haven't read. Live tests found Codex starting an MCP
-  server from the folder's `.codex/config.toml` on chat and finish-batch turns, and
-  Gemini (which Kettle runs with `--skip-trust`) running the folder's tool-discovery
-  command and loading its `.env` in every tier. Codex now marks the folder and its git
-  root untrusted for each turn, which also stops it writing a permanent trust entry
-  for every folder it chats in. Gemini runs from an empty per-project folder under
-  `~/.cache/kettle/gemini-workspaces/`, with the project as an included directory. A
-  `GROK_FOLDER_TRUST` override is kept out of agent processes, as
-  `GEMINI_CLI_TRUST_WORKSPACE` already was. Checked live on all four providers and
-  tiers, in an untrusted folder and inside a trusted tree: no canary fired, every turn
-  replied.
-- **Codex and Gemini setup interviews are tool-less too.** The same live test that
-  caught Grok found both reading files: Codex's read-only sandbox still allows reads
-  through its shell (and a node REPL from the user's Codex config read files outside
-  the project), and Gemini's plan mode keeps its read tools. Codex now runs the
-  interview with the user config ignored and its tool features off; Gemini loads a
-  deny-all admin policy (`kits/policies/gemini-interview.toml`). All four providers
-  were checked against a canary inside and outside the project: none read either.
-- **Resumed Codex turns work again.** `codex exec resume` rejects `--sandbox`, which
-  Kettle passed on every turn, and needed `--skip-git-repo-check`. The sandbox is now a
-  `-c sandbox_mode=` override, which both commands accept and Codex enforces.
-- **Grok's setup interview is tool-less again.** Plan mode alone let Grok read files and
-  run its shell (`run_terminal_command`) during the interview, and `--tools ""` does
-  nothing headless in grok 1.0.50. The interview now passes deny rules for every built-in
-  tool group and every MCP tool. Checked live against a canary file: about 30 routes
-  tried, none read it; only xAI-hosted web/X search still runs.
+- **CI family compatibility check.** `.github/workflows/test.yml` gains a `family`
+  job running `python3 tools/check_family.py --require-clean` across sibling checkouts
+  of `kettle-core`, `kettle-desktop`, and `kettle-vscode`. Missing checkouts or
+  incompatible contracts fail loudly. Unit coverage added in `tests/test_check_family.py`.
+- **Versioned sitting scores.** `tools/judge/` hashes a rubric's dimensions and
+  body, runs each scenario through a caller-supplied command, and writes `scores.json` in
+  scenario order. `judge verify` recomputes the hash. The founding scenarios
+  use synthetic fixtures. The tests use a fake runner.
+- **The file-first journey.** Everything the agent offers reaches the user as a file, with why
+  it is there and what is wanted. The handbook opens with that rule and a plain-word table
+  generated from the lexicon, so the agent writes the way the screen reads.
+  - The setup questions now name files the user can open; a commit count with no file attached
+    no longer counts as an observation.
+  - The proposal is about the user's files and what they want — *What You Want From It* and
+    *The First Files* — instead of a charter for how the agent works.
+  - `PROJECT.md` carries **What You Want From This Project**. The agent may change it only by
+    quoting the change in that round's notes.
+  - Each Sweep opens with one line saying what it is about to do, and ends by writing
+    `.kettle/rounds/<stamp>.md` — what it did, what it now thinks you want, what's next —
+    queued first in the next batch.
+  - Summaries tie each file's reason to the user's own words.
+- **Not this** — a fourth control on every file except the proposal. One click sets the file
+  aside; Bring back undoes it. `POST /api/set-aside`.
+- **State messages.** `ui-copy.json` gains a `states` section keyed by the flow states
+  `docs/SITTING-FLOWS.md` names, each in three registers (`line` / `short` / `full`).
+  Thirteen hand-written variants of "edit the proposal, then found the desk" — seven in
+  `index.html`, four in the TUI, two catalog keys — collapse to one message. The spec
+  now says *render `states.proposing`* where it used to say "tell the user", and
+  `SITTING-FLOWS.md` §7 makes that a MUST.
+- **UI debug mode** (Diagnostics → Inspect Interface Copy, or `?uidebug=1`).
+  Outlines catalogued copy, names the key, the binding and the owning file, and
+  copies a pasteable reference. Alt+click retypes a string; the inspector also
+  lists and retunes the CSS tokens governing an element. Edits are overrides in
+  `sitting-overrides.json` beside `settings.json` — `static/` and `index.html` are
+  never written. New routes: `GET`/`POST /api/ui-copy` and
+  `GET /api/ui-copy/promote`.
+- **Standalone binary.** `tools/build-binary.sh` + `packaging/kettle.spec` build a single
+  `kettle` executable (~9 MB) with the sitting, kits and interpreter inside it: no Python on
+  the target machine. The script builds in a throwaway venv (PyInstaller stays a build-time
+  dependency; the package remains stdlib-only) and then proves the bundle — `doctor`, an
+  ephemeral-port boot, `/api/ping` with the discovery token, and `GET /` returning the real
+  sitting. A `standalone-binary` CI job runs it on Ubuntu and macOS. The same spec
+  builds a directory bundle (`KETTLE_BUNDLE=onedir`) for hosts that launch the core as
+  a sidecar, replacing kettle-desktop's own stale copy of the recipe.
+- `kettle --version` / `-V` prints the version plus the API and desk-schema contract
+  integers. The binary could not previously name itself.
+- `kettle migrate`: dry-run-first migration of `.setsweep/` desks → `.kettle/` (and the
+  legacy Setsweep user registry when clearly applicable). Default is dry-run; pass
+  `--apply` to write. Refuses split desks (both directories present) so a project never
+  keeps two writable desks. See `INSTALL.md` § Migrating from Setsweep.
+- `kettle doctor` expands beyond PATH / package-module mapping: Python + package install
+  mode, active curator CLI resolve (`curator.provider_readiness`), registry readability,
+  desk integrity (`queue.json` parse + desk dirs), legacy `.setsweep/` migration hints
+  (pointing at `kettle migrate`), runtime discovery (`~/.cache/kettle/server.json`), and
+  a localhost `/api/ping` when discovery lists a non-conventional port (never binds or
+  probes `4242`).
+- CI `package-install` job: build wheel, audit bundled `static/` + `kits/` package data,
+  clean-venv wheel install smoke, ephemeral-port server smoke, and pipx-style isolated
+  install smoke on Python 3.11 and 3.14.
+- `kettle.__version__` (via `importlib.metadata`) surfaced in `/api/ping` and
+  `kettle --help`.
 
 ### Changed
 
@@ -42,6 +76,14 @@ and Desk schema have their own integer contract versions.
   Change). Found keeps intent in `PROJECT.md` and does not write
   `founding-answers.md`. After Approve, the editor opens on the first pending
   content file and does not open a proposal or a desk file.
+- **Founding survey recency and prompt guardrails.** Git activity in the survey
+  reports per-file commit dates for orientation files and recent commit subjects.
+  Top-level directory entries list child counts and filter noise/skipped directories.
+  Founding prompts guard against inventing ungrounded file activity.
+- **ChatGPT model list refreshed past OpenAI shutdowns.** Models updated to
+  `gpt-5.6-luna` (light), `gpt-5.6-terra` (mid), `gpt-5.6-sol` (reasoning), and
+  `gpt-6-sol` (primary; default). Retired IDs (`o4-mini`, `o3`, `gpt-5-mini`, `gpt-5.1`)
+  removed from defaults and context window maps.
 - **Core's own messages use plain words.** The proposal entry core files when the agent
   doesn't (title "Proposal", not "Desk Proposal"), the "already set up" and "already
   finishing" notices, and the CLI help no longer say desk, found or curator. Found by the
@@ -62,7 +104,6 @@ and Desk schema have their own integer contract versions.
   saved `adminTab: "curators"` opens Agents.
 - The ritual row's gap narrows so four controls fit one line in the default meta pane,
   and its screen-reader label says "Actions on this file".
-
 - **The agent is called the agent.** `curator` is retired from everything a user or
   the model reads: the sitting, the copy catalog, and all 10,294 words of the prompt
   corpus. The verb `curate`, the adjective `curatorial` and the `curated` queue field
@@ -76,7 +117,6 @@ and Desk schema have their own integer contract versions.
   prompts, docs and file names.
 - Sitting copy rewritten end to end from a full editorial pass: 32 of 47 catalog
   strings, plus every `short` variant.
-
 - **UI copy is one catalog in JSON.** `static/ui-copy.json` replaces
   `static/ui-copy.js`, which is deleted — `/ui-copy.js` is now rendered from the
   JSON per request, so no generated file can drift from it. Python viewports read
@@ -92,74 +132,6 @@ and Desk schema have their own integer contract versions.
 - Add-project copy says **Draft Proposal ✓**, not the retired “finish ✓”.
 - Agent chat paints GFM while the reply is still streaming.
 - New desk files and lineage records are created mode `0600`. Existing files keep their bits.
-
-### Added
-
-- **Versioned sitting scores.** `tools/judge/` hashes a rubric's dimensions and
-  body, runs each scenario through a caller-supplied command, and writes `scores.json` in
-  scenario order. `judge verify` recomputes the hash. The founding scenarios
-  use synthetic fixtures. The tests use a fake runner.
-
-- **The file-first journey.** Everything the agent offers reaches the user as a file, with why
-  it is there and what is wanted. The handbook opens with that rule and a plain-word table
-  generated from the lexicon, so the agent writes the way the screen reads.
-  - The setup questions now name files the user can open; a commit count with no file attached
-    no longer counts as an observation.
-  - The proposal is about the user's files and what they want — *What You Want From It* and
-    *The First Files* — instead of a charter for how the agent works.
-  - `PROJECT.md` carries **What You Want From This Project**. The agent may change it only by
-    quoting the change in that round's notes.
-  - Each Sweep opens with one line saying what it is about to do, and ends by writing
-    `.kettle/rounds/<stamp>.md` — what it did, what it now thinks you want, what's next —
-    queued first in the next batch.
-  - Summaries tie each file's reason to the user's own words.
-- **Not this** — a fourth control on every file except the proposal. One click sets the file
-  aside; Bring back undoes it. `POST /api/set-aside`.
-
-- **State messages.** `ui-copy.json` gains a `states` section keyed by the flow states
-  `docs/SITTING-FLOWS.md` names, each in three registers (`line` / `short` / `full`).
-  Thirteen hand-written variants of "edit the proposal, then found the desk" — seven in
-  `index.html`, four in the TUI, two catalog keys — collapse to one message. The spec
-  now says *render `states.proposing`* where it used to say "tell the user", and
-  `SITTING-FLOWS.md` §7 makes that a MUST.
-
-- **UI debug mode** (Diagnostics → Inspect Interface Copy, or `?uidebug=1`).
-  Outlines catalogued copy, names the key, the binding and the owning file, and
-  copies a pasteable reference. Alt+click retypes a string; the inspector also
-  lists and retunes the CSS tokens governing an element. Edits are overrides in
-  `sitting-overrides.json` beside `settings.json` — `static/` and `index.html` are
-  never written. New routes: `GET`/`POST /api/ui-copy` and
-  `GET /api/ui-copy/promote`.
-
-- **Standalone binary.** `tools/build-binary.sh` + `packaging/kettle.spec` build a single
-  `kettle` executable (~9 MB) with the sitting, kits and interpreter inside it: no Python on
-  the target machine. The script builds in a throwaway venv (PyInstaller stays a build-time
-  dependency; the package remains stdlib-only) and then proves the bundle — `doctor`, an
-  ephemeral-port boot, `/api/ping` with the discovery token, and `GET /` returning the real
-  sitting. A `standalone-binary` CI job runs it on Ubuntu and macOS. The same spec
-  builds a directory bundle (`KETTLE_BUNDLE=onedir`) for hosts that launch the core as
-  a sidecar, replacing kettle-desktop's own stale copy of the recipe.
-- `kettle --version` / `-V` prints the version plus the API and desk-schema contract
-  integers. The binary could not previously name itself.
-
-- `kettle migrate`: dry-run-first migration of `.setsweep/` desks → `.kettle/` (and the
-  legacy Setsweep user registry when clearly applicable). Default is dry-run; pass
-  `--apply` to write. Refuses split desks (both directories present) so a project never
-  keeps two writable desks. See `INSTALL.md` § Migrating from Setsweep.
-- `kettle doctor` expands beyond PATH / package-module mapping: Python + package install
-  mode, active curator CLI resolve (`curator.provider_readiness`), registry readability,
-  desk integrity (`queue.json` parse + desk dirs), legacy `.setsweep/` migration hints
-  (pointing at `kettle migrate`), runtime discovery (`~/.cache/kettle/server.json`), and
-  a localhost `/api/ping` when discovery lists a non-conventional port (never binds or
-  probes `4242`).
-- CI `package-install` job: build wheel, audit bundled `static/` + `kits/` package data,
-  clean-venv wheel install smoke, ephemeral-port server smoke, and pipx-style isolated
-  install smoke on Python 3.11 and 3.14.
-- `kettle.__version__` (via `importlib.metadata`) surfaced in `/api/ping` and
-  `kettle --help`.
-
-### Changed
-
 - `kettle doctor` prints `hint` for a setsweep-only desk, with the migrate
   docs pointer, and the summary is no longer "all checks green". Exit stays 0.
   A split desk (both `.kettle/` and `.setsweep/`) is still `FAIL`.
@@ -173,13 +145,11 @@ and Desk schema have their own integer contract versions.
   only question that matters — does the package import, and is its bundled `static/` +
   `kits/` data there — and reports a standalone binary as such instead of describing an
   interpreter the user never installed.
-
 - Founding interview no longer passes a bare `--allowedTools` to Claude Code
   CLI (current CLIs require a value and exit 1). Claude's interview uses
   `--permission-mode plan --tools ""` (see Security); Grok uses plan mode.
 - Founding interview is a conversation (one mission question), not a
   confirmation-card form. Agent chat renders GFM. See `docs/REVIEW.md`.
-
 - Restructured the flat modules into the `kettle/` package; `static/`, `kits/`, and
   `projects.example.json` ship as package data so a wheel can serve the web UI.
   `APPDIR` resolves through `importlib.resources.files()` (PyInstaller `_MEIPASS` kept).
@@ -194,7 +164,6 @@ and Desk schema have their own integer contract versions.
 - Web/desktop load theme packs from `GET /api/themes` and can install custom
   packs via Appearance or `POST /api/themes/install`.
 - Sitting source view uses shared syntax role classes aligned with the CLI.
-
 - Sweep crash-safety: every sweep that spawns a curator writes
   `runtime/sweep-health.json` (`running` → `done`/`failed`). An empty, quiet queue left
   by a sweep that closed and then died now restocks instead of reporting "Nothing to
@@ -237,23 +206,6 @@ and Desk schema have their own integer contract versions.
   find snapshots for ids that need slugging; an intake folder outside the project that
   overlaps credential folders is ignored; `KETTLE_ALLOWED_ROOTS` entries pass the same
   gate as project roots; agent-chat task lists lose their stray bullets.
-- `lineage_git` trusts only a `lineage.git` Kettle created, recorded outside every project
-  in `~/.cache/kettle/lineage-trust.json`; any other one (including one from an older Kettle)
-  is set aside untouched as `lineage.git.untrusted-<stamp>` and a fresh history starts. Its
-  config is rewritten from a fixed template before each run, repo attributes are removed,
-  and git runs with hooks, fsmonitor, pager, external diff and attributes files disabled.
-- Desk writes never follow a planted symlink: every write or append under a registered
-  project (queue, session, snapshots, archives, session logs, comments/approvals logs,
-  working record, lineage baseline, EDITING.md, the CLAUDE.md directive, inbox staging)
-  refuses a symlinked final component or a parent that leads outside the project
-  (403 `unsafe_path`). Refound refuses a desk that leads outside its project. The root gate
-  is case-insensitive on macOS and refuses `~/Library` apart from iCloud/CloudStorage.
-- `kettle migrate --apply` also rewrites `<root>/.setsweep/` path prefixes in the desk's
-  `runtime/queue.json` entries and the registry `ledger` field (listed in the dry run).
-- Prompts and skills no longer hard-code `.kettle/outbound/` (a curator following it on a
-  legacy `.setsweep` desk split the desk); the founding skill describes the P4
-  conversation instead of the retired confirmation card; the interview role names the
-  "Draft Proposal ✓" button.
 - Docs match the tree: API.md routes and tool tiers, broken links, INSTALL/CLI command
   lists, the AUTH-TOKEN conformance table, and `kettle-design-tokens.md` against
   `kettle-palette.json`.
@@ -269,6 +221,8 @@ and Desk schema have their own integer contract versions.
 
 ### Compatibility
 
+- **API 0, desk schema 0, no compatibility change.** The API and Desk-schema contract
+  integers defined in `kettle/kettle_contract.py` remain unchanged at `0`.
 - Existing `.setsweep/` Desks are used in place when no `.kettle/` Desk exists.
 - Existing Setsweep user registries remain discoverable without creating split
   state.
@@ -277,10 +231,44 @@ and Desk schema have their own integer contract versions.
   modules remain in the tree).
 - Kettle adapters may attach to a legacy core identity during the migration
   window.
-- The API and Desk-schema contract integers remain unchanged at `0`.
+- `kettle migrate --apply` also rewrites `<root>/.setsweep/` path prefixes in the desk's
+  `runtime/queue.json` entries and the registry `ledger` field (listed in the dry run).
+  Refuses split desks (both `.kettle/` and `.setsweep/` present) so a project never
+  keeps two writable desks. See `INSTALL.md` § Migrating from Setsweep.
+- Prompts and skills no longer hard-code `.kettle/outbound/` (a curator following it on a
+  legacy `.setsweep` desk split the desk); the founding skill describes the P4
+  conversation instead of the retired confirmation card; the interview role names the
+  "Draft Proposal ✓" button.
 
 ### Security
 
+- **A registered folder's own agent config no longer runs in Kettle's turns.** A folder
+  someone adds may be a clone they haven't read. Live tests found Codex starting an MCP
+  server from the folder's `.codex/config.toml` on chat and finish-batch turns, and
+  Gemini (which Kettle runs with `--skip-trust`) running the folder's tool-discovery
+  command and loading its `.env` in every tier. Codex now marks the folder and its git
+  root untrusted for each turn, which also stops it writing a permanent trust entry
+  for every folder it chats in. Gemini runs from an empty per-project folder under
+  `~/.cache/kettle/gemini-workspaces/`, with the project as an included directory. A
+  `GROK_FOLDER_TRUST` override is kept out of agent processes, as
+  `GEMINI_CLI_TRUST_WORKSPACE` already was. Checked live on all four providers and
+  tiers, in an untrusted folder and inside a trusted tree: no canary fired, every turn
+  replied.
+- **Codex and Gemini setup interviews are tool-less too.** The same live test that
+  caught Grok found both reading files: Codex's read-only sandbox still allows reads
+  through its shell (and a node REPL from the user's Codex config read files outside
+  the project), and Gemini's plan mode keeps its read tools. Codex now runs the
+  interview with the user config ignored and its tool features off; Gemini loads a
+  deny-all admin policy (`kits/policies/gemini-interview.toml`). All four providers
+  were checked against a canary inside and outside the project: none read either.
+- **Resumed Codex turns work again.** `codex exec resume` rejects `--sandbox`, which
+  Kettle passed on every turn, and needed `--skip-git-repo-check`. The sandbox is now a
+  `-c sandbox_mode=` override, which both commands accept and Codex enforces.
+- **Grok's setup interview is tool-less again.** Plan mode alone let Grok read files and
+  run its shell (`run_terminal_command`) during the interview, and `--tools ""` does
+  nothing headless in grok 1.0.50. The interview now passes deny rules for every built-in
+  tool group and every MCP tool. Checked live against a canary file: about 30 routes
+  tried, none read it; only xAI-hosted web/X search still runs.
 - Registered-root file fencing, loopback-only serving, deterministic founding
   survey, and staged egress remain release invariants.
 - Localhost HTTP hardening: per-boot `X-Kettle-Token` (discovery file mode 0600),
@@ -319,6 +307,17 @@ and Desk schema have their own integer contract versions.
 - The sitting refuses remote images (`img-src 'self' data:`), so a registered
   document cannot report when it is opened. CSP hashes are computed on
   LF-normalized HTML, and `.gitattributes` pins `kettle/static/*.html` to LF.
+- `lineage_git` trusts only a `lineage.git` Kettle created, recorded outside every project
+  in `~/.cache/kettle/lineage-trust.json`; any other one (including one from an older Kettle)
+  is set aside untouched as `lineage.git.untrusted-<stamp>` and a fresh history starts. Its
+  config is rewritten from a fixed template before each run, repo attributes are removed,
+  and git runs with hooks, fsmonitor, pager, external diff and attributes files disabled.
+- Desk writes never follow a planted symlink: every write or append under a registered
+  project (queue, session, snapshots, archives, session logs, comments/approvals logs,
+  working record, lineage baseline, EDITING.md, the CLAUDE.md directive, inbox staging)
+  refuses a symlinked final component or a parent that leads outside the project
+  (403 `unsafe_path`). Refound refuses a desk that leads outside its project. The root gate
+  is case-insensitive on macOS and refuses `~/Library` apart from iCloud/CloudStorage.
 
 ## 0.2.0
 
