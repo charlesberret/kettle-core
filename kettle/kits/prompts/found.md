@@ -12,7 +12,7 @@
 
 LIVE REPORTING (required — the user is watching this stream):
 - Never go more than one meaningful tool call without a short chat line.
-- Before each major write, announce it in one line and name the file (e.g. 'Writing your project notes — .kettle/PROJECT.md…', 'Adding spine.md to your first files…').
+- Before each major write, announce it in one line and name the file (e.g. 'Writing your project notes — {desk_dir}/PROJECT.md…', 'Adding spine.md to your first files…').
 - After each write, one half-line confirm (e.g. 'Project notes done · 42 lines').
 - If you fix your own mistake (schema, path, ask_type), say so in one line before re-writing.
 - Prefer many small status lines over one big plan then silence. Users love output; silence reads as a hang.

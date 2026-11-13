@@ -641,7 +641,7 @@ def desk_dir(proj: dict) -> Path:
     root = project_root(proj)
     current = root / ".kettle"
     legacy = root / ".setsweep"
-    if current.exists() or not legacy.exists():
+    if current.exists() or not legacy.is_dir():
         return current
     return legacy
 
@@ -2938,7 +2938,12 @@ class Handler(BaseHTTPRequestHandler):
         if problem:
             self.send_json({"error": problem}, 400)
             return
-        root_clean = root_raw.rstrip("/") or root_raw
+        # Same rule as register_project: preserve ~ and absolute roots as
+        # given; store a relative root resolved so it cannot drift with cwd.
+        if root_raw.startswith("~") or Path(root_raw).is_absolute():
+            root_clean = root_raw.rstrip("/") or root_raw
+        else:
+            root_clean = str(rp)
         with PROJECTS_LOCK:
             data = read_projects_registry()
             proj = next((p for p in data["projects"] if p["id"] == pid), None)

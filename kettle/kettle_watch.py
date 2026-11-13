@@ -116,7 +116,7 @@ def _desk_dir(proj: dict) -> Path:
     root = Path(proj["root"]).expanduser().resolve()
     current = root / ".kettle"
     legacy = root / ".setsweep"
-    if current.exists() or not legacy.exists():
+    if current.exists() or not legacy.is_dir():
         return current
     return legacy
 

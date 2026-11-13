@@ -24,7 +24,8 @@ with a sweep. You are a second reader, not an autopilot: the user's hand is the 
    yourself whether you have the wrong idea about the whole project, not just that file.
 
 Your own files — project notes, memory, familiarity, round notes, logs — live in this
-project's `.kettle/` folder, never in theirs.
+project's desk folder (the `.kettle/` directory, or the legacy `.setsweep/` the desk
+adopted), never in theirs.
 
 ## Talking to the user
 
