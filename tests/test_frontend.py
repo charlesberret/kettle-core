@@ -384,6 +384,50 @@ class ViewportRitualRegressionBar(unittest.TestCase):
         self.assertEqual(json.loads(proc.stdout.strip()), ["alpha"])
 
     @unittest.skipIf(NODE is None, "node not on PATH — frontend syntax gate skipped")
+    def test_select_first_keeps_a_corpus_file_sharing_an_apparatus_name(self):
+        is_proposal_src = function_source(self.html, "isProposalEntry")
+        reveal_queue_src = function_source(self.html, "revealQueue")
+        script = "\n".join(
+            [
+                "let Q = null;",
+                "const recorded = [];",
+                "const entries = [",
+                "  {",
+                '    id: "projmd",',
+                '    status: "pending",',
+                '    path: "/tmp/proj/docs/PROJECT.md",',
+                '    title: "Project notes",',
+                '    urgency: "now",',
+                '    ask: "read"',
+                "  }",
+                "];",
+                "async function jget(){ return { entries }; }",
+                "function renderQueue(){}",
+                "function addMsg(){}",
+                "async function select(id){ recorded.push(id); }",
+                "const document = { body: { classList: { remove(){} } } };",
+                is_proposal_src,
+                reveal_queue_src,
+                "revealQueue('t', {selectFirst: true}).then(() => {",
+                "  console.log(JSON.stringify(recorded));",
+                "});",
+            ]
+        )
+        with tempfile.NamedTemporaryFile(
+            "w", suffix=".js", delete=False, encoding="utf-8"
+        ) as fh:
+            fh.write(script)
+            tmp = fh.name
+        try:
+            proc = subprocess.run(
+                [NODE, tmp], capture_output=True, text=True, check=False
+            )
+        finally:
+            Path(tmp).unlink(missing_ok=True)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(json.loads(proc.stdout.strip()), ["projmd"])
+
+    @unittest.skipIf(NODE is None, "node not on PATH — frontend syntax gate skipped")
     def test_select_first_skips_a_pending_founding_answers_file(self):
         is_proposal_src = function_source(self.html, "isProposalEntry")
         reveal_queue_src = function_source(self.html, "revealQueue")

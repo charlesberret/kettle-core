@@ -6613,11 +6613,14 @@ async function revealQueue(pid, opts){
     Q = await jget('/api/queue?project=' + encodeURIComponent(pid));
     renderQueue();
     document.body.classList.remove('proposing', 'founding');
+    // Apparatus lives inside the desk dir — a PROJECT.md in the corpus is
+    // content, so the exclusion needs the desk-dir segment AND the name.
     const deskFiles = new Set([
       'founding-answers.md', 'PROJECT.md', 'MEMORY.md',
       'FAMILIARITY.md', 'SWEEP-ACTIONS.md', 'review-program.md'
     ]);
-    const isDeskFile = e => deskFiles.has(String((e && e.path) || '').replace(/\\/g, '/').split('/').pop());
+    const isDeskFile = e => { const p = String((e && e.path) || '').replace(/\\/g, '/');
+      return /(^|\/)\.(kettle|setsweep)\//.test(p) && deskFiles.has(p.split('/').pop()); };
     const pending = Q.entries.filter(e => e.status !== 'approved' && !isProposalEntry(e) && !isDeskFile(e));
     if(pending.length){
       const lines = pending.map(e => '• ' + e.title + ' (' + e.urgency + ') — ' + (e.ask || ''));

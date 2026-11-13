@@ -7,7 +7,7 @@
 4. THE FIRST QUEUE — rewrite {queue_path} (JSON; schema + BRIEF STANDARD appended below this prompt) with the first content batch. Start from the proposal's The First Files — those are what the user approved, so they come first and in that order unless one no longer exists — then add more only if the list was short (3–10 entries total):
    - Existing corpus: real project documents that need attention; honest briefs (cold re-entry standard — plain lead, no bare codes).
    - Greenfield: CREATE the first files if missing (e.g. README/overview, then ROADMAP.md or PLAN.md), then queue them with honest briefs. Do not leave an empty queue when the proposal asked for scaffold.
-   The proposal file is not the selected content; you may leave the desk-proposal entry approved at the bottom or omit it; do not make it the only pending work. Do not queue these desk files as content entries: PROJECT.md, MEMORY.md, FAMILIARITY.md, SWEEP-ACTIONS.md, review-program.md, founding-answers.md. Set top-level "curated" to today + your role.
+   The proposal file is not the selected content; you may leave the desk-proposal entry approved at the bottom or omit it; do not make it the only pending work. Do not queue the desk's own files (under {desk_dir}) as content entries: PROJECT.md, MEMORY.md, FAMILIARITY.md, SWEEP-ACTIONS.md, review-program.md, founding-answers.md — a project document with one of those names elsewhere in the tree is ordinary content. Set top-level "curated" to today + your role.
 5. Final message, in plain words: the project is set up, the first files are in the list on the left, and which one to open first. Name it. Conversation continues here.)
 
 LIVE REPORTING (required — the user is watching this stream):
