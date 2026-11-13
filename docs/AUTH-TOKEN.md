@@ -3,7 +3,7 @@
 Design record for the token that gates Kettle's localhost HTTP API. Status:
 **implemented** in core; this document captures who mints it, where it lives,
 how viewports get it, when it rotates, and the threat model — plus the current
-viewport conformance. (LAB-29.)
+viewport conformance.
 
 ## Why
 

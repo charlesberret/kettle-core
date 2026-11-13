@@ -234,7 +234,7 @@ Adapters must not invent a parallel state machine.
 | **Brief beside the work** | Context is always visible while reading/editing — not only in chat history. |
 | **Ritual is explicit** | Approve is a bookmark; Finish batch is the close. Labels and API must keep that meaning. |
 | **One primary ink surface** | Queue file names + editor body use primary text; chrome stays gray (`UI.md`). |
-| **Shared strings** | User-visible sitting copy from `static/ui-copy.js` only. |
+| **Shared strings** | User-visible sitting copy from `kettle/static/ui-copy.json` only. |
 | **Thin viewport** | No second desk store; discover core; honor `X-Kettle-Token` when present. |
 
 ### Keyboard (reference web — minimum set)

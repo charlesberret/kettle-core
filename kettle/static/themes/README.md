@@ -10,8 +10,8 @@ and the built-in CLI editor.
 | `kettle-<pack>.json` | Glaze family (cerise, nectar, artichaut, marseille, cobalt, graphite) — *generated* |
 | `*.json` | Other bundled packs (Nord, Solarized, …) |
 
-Generated files come from `~/cloud/sync/design/palettes/scripts/kettle-promote.py`;
-edit the palette there, not here (`docs/THEMES.md`).
+Generated files come from the maintainer's promotion pipeline, which lives
+outside this repository; edit the palette there, not here (`docs/THEMES.md`).
 
 Custom user packs load from the user themes directory (see
 [`docs/THEMES.md`](../../docs/THEMES.md)), not from this folder.

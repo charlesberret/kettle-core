@@ -62,7 +62,7 @@ white as body text. Always mix toward `--bg` for gray chrome.
 
 User-facing **titles, headings, and subheadings** use **Title Case** across web,
 plugin Desk, and generated desk documents (e.g. **Desk Proposal**, **Beginning Interview**,
-**Desk Confirmation Card**, **Found Desk**, **Add Project**).
+**Founding Interview**, **Draft Proposal**, **Add Project**).
 
 - Markdown document heds written by the curator (`#` / `##` in `DESK-PROPOSAL.md`,
   egress notes, etc.) follow the same rule — prompts name the headings in Title Case.
@@ -76,7 +76,7 @@ Shared kit: `.btn` + `.btn-sm` / `.btn-md` + role (`.btn-default` | `.btn-primar
 
 - Ordinary default / primary / ghost labels: **lowercase**, same font as the rest of the UI
   (e.g. `sweep`, `approve` in midfoot chrome).
-- **Named signature actions that are also titles** (e.g. **Found Desk**, **Draft Proposal ✓**,
+- **Named signature actions that are also titles** (e.g. **Add Project**, **Draft Proposal ✓**,
   **Start Interview**) stay Title Case so they match their hed/title role.
 - Do not recolor a single midfoot action (e.g. `#comment`) with `--link` — it breaks the kit.
 - Signature actions (sweep) may keep uppercase tracking; that is intentional emphasis.

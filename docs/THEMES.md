@@ -49,7 +49,7 @@ block for consumers that take hex. Glaze packs carry a `glaze` block
 (enamel, its text polarity, and a fixed-text `wash`) and a `voice`:
 *text* packs put the enamel in `acc`; *body* packs (warm hues that collide
 with a signal) keep the marquee accent and need a chrome-only role the desk
-does not yet have — see `.inbox/2026-09-11-from-designer-palettes-glaze-family.md`.
+does not yet have.
 
 ## Custom themes
 
