@@ -278,11 +278,13 @@ jobs:
           repository: charlesberret/kettle-desktop
           path: kettle-desktop
           token: ${{ secrets.KETTLE_FAMILY_READ_TOKEN || github.token }}
+          persist-credentials: false
       - uses: actions/checkout@v4
         with:
           repository: charlesberret/kettle-vscode
           path: kettle-vscode
           token: ${{ secrets.KETTLE_FAMILY_READ_TOKEN || github.token }}
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: "3.14"
