@@ -217,6 +217,17 @@ def _read_discovery(path: Path | None = None) -> tuple[dict | None, str | None]:
     return data, None
 
 
+def _pid_alive(pid) -> bool:
+    """Signal-0 liveness check for a recorded server pid — probes nothing, kills nothing."""
+    try:
+        os.kill(int(pid), 0)
+    except (ProcessLookupError, OverflowError):
+        return False
+    except PermissionError:
+        return True          # alive, owned by another uid
+    return True
+
+
 def _ping_localhost(
     port: int, token: str | None = None, timeout: float = _DOCTOR_PING_TIMEOUT_S,
 ) -> dict | None:
@@ -691,10 +702,28 @@ def runtime_doctor_checks(
         ping = _ping_localhost(port, token)
 
     if ping is None:
+        try:
+            alive = pid is not None and _pid_alive(pid)
+        except (TypeError, ValueError):
+            alive = True  # unparsable pid — cannot prove staleness
+        if not alive:
+            try:
+                server.RUNTIME_PATH.unlink()
+                tail = "; stale record removed"
+            except OSError:
+                tail = f"; remove {server.RUNTIME_PATH}"
+            rows.append({
+                "name": "server-reachable",
+                "ok": True,
+                "detail": f"server not running — recorded pid {pid} is dead{tail}",
+                "docs": "INSTALL.md § Viewports",
+            })
+            return rows
         rows.append({
             "name": "server-reachable",
             "ok": False,
-            "detail": f"no kettle /api/ping on 127.0.0.1:{port} (stale discovery?)",
+            "detail": (f"no kettle /api/ping on 127.0.0.1:{port} though "
+                       f"recorded pid {pid} is alive (stale discovery?)"),
             "docs": "ARCHITECTURE.md · docs/ENGINEERING.md",
         })
         return rows

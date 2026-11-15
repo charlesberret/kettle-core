@@ -612,6 +612,32 @@ class CliTests(unittest.TestCase):
         self.assertIn("stale discovery", by2["server-reachable"]["detail"])
         self.assertIn("ENGINEERING.md", by2["server-reachable"]["docs"])
 
+    def test_runtime_doctor_reaps_stale_discovery_with_dead_pid(self):
+        """A discovery record whose pid is dead is stale state, not a failure:
+        doctor reports not-running (green) and removes the record."""
+        rec = self.tmp / "server.json"
+        rec.write_text(json.dumps({"port": 59999, "pid": 99999999}))
+        old = server.RUNTIME_PATH
+        server.RUNTIME_PATH = rec
+        self.addCleanup(setattr, server, "RUNTIME_PATH", old)
+        rows = cli.runtime_doctor_checks(
+            settings={"curator": {"provider": "claude", "command": "claude"}},
+            provider_ready={
+                "id": "claude",
+                "label": "Claude Code",
+                "command": "claude",
+                "command_resolved": "/bin/claude",
+                "command_exists": True,
+            },
+            discovery={"port": 59999, "pid": 99999999},   # dead
+            discovery_error=None,
+            ping=None,                                     # dead ping injected
+        )
+        by = {r["name"]: r for r in rows}
+        self.assertTrue(by["server-reachable"]["ok"])
+        self.assertIn("stale record removed", by["server-reachable"]["detail"])
+        self.assertFalse(rec.exists())                     # reaped
+
     def test_doctor_checks_combines_layers_and_exits_nonzero(self):
         modules = cli._py_modules_from_pyproject()
         rows = cli.doctor_checks(
@@ -736,7 +762,7 @@ class PingTokenTests(unittest.TestCase):
     def test_runtime_doctor_checks_without_token_reads_stale(self):
         """Regression guard: a discovery record missing/blank token must not silently
         pass — it should read exactly like the old unauthenticated-ping failure."""
-        discovery = {"port": self.port, "pid": 12345, "token": ""}
+        discovery = {"port": self.port, "pid": os.getpid(), "token": ""}
         rows = cli.runtime_doctor_checks(
             settings={"curator": {"provider": "claude", "command": "claude"}},
             provider_ready={
