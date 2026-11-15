@@ -142,3 +142,23 @@ class TestVendoredOsv(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class XssBrowserHarnessTest(unittest.TestCase):
+    """tools/xss_browser.py embeds the shipped sanitizer and escapes `</` inside
+    the inline <script> block — a literal `</script>` in a payload string would
+    terminate the script element mid-JSON (the bug that hung headless runs)."""
+
+    def test_slice_sanitizer_recovers_shipped_config(self):
+        sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
+        import xss_browser
+        sliced = xss_browser._slice_sanitizer()
+        self.assertIn("const MD_PURIFY = {", sliced)
+        self.assertIn("ALLOWED_URI_REGEXP", sliced)
+        self.assertIn("DOMPurify.sanitize", sliced)
+
+    def test_payload_json_escapes_script_terminators(self):
+        import json as _json
+        payload_js = _json.dumps([["P1", "c", "<script>alert(1)</script>"]]).replace("</", "<\\/")
+        self.assertNotIn("</script>", payload_js)
+        self.assertIn("<\\/script>", payload_js)

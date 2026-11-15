@@ -96,6 +96,15 @@ the tagged RC.
   16 payloads (12 classic + 4 extras) through the vendored pipeline:
   0 script vectors survive, direct or via marked; all on* handlers stripped
   ```
+  Confirmed in a real browser by `tools/xss_browser.py` (headless Chrome,
+  isolated profile, verbatim `MD_PURIFY`/`purifyHtml` sliced from index.html):
+  ```
+  payloads rendered: 16/16 · script vectors fired: 0
+  · resource errors (benign): 1 · data-on-img carve-out intact: True
+  PASS: 0 vectors fired through the vendored purify pipeline
+  ```
+  Host: release machine (macOS arm64, Chrome headless)
+  Commit: `f28be26`
 
 ## Python package
 
