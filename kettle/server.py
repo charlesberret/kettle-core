@@ -1489,16 +1489,14 @@ def register_project(name: str, root: str, kit: str | None = None,
         depth = 0
     if depth >= 1:                                  # 0 / blank → unlimited (no field stored)
         proj["max_depth"] = depth
-    with PROJECTS_LOCK:
-        data = read_projects_registry()
-        if any(p["id"] == pid for p in data["projects"]):
-            raise ValueError(f"duplicate project id: {pid}")
-        data["projects"].append(proj)
-        PROJECTS_PATH.parent.mkdir(parents=True, exist_ok=True)
-        atomic_write(PROJECTS_PATH, json.dumps(data, indent=2, ensure_ascii=False))
-    # Seed through desk_dir(): a folder carrying only a legacy .setsweep/ desk
-    # is adopted in place — never create a parallel .kettle/ (split state).
-    desk_dir(proj).mkdir(parents=True, exist_ok=True)
+    # Seed the desk before the registry append: a failed setup must never
+    # leave a row the fence resolves against nothing. Seeding goes through
+    # desk_dir(): a folder carrying only a legacy .setsweep/ desk is adopted
+    # in place — never create a parallel .kettle/ (split state).
+    try:
+        desk_dir(proj).mkdir(parents=True, exist_ok=True)
+    except OSError as e:
+        raise ValueError(f"cannot create desk directory: {e}")
     qp = queue_path(proj)
     if not qp.exists():
         atomic_write(qp, json.dumps(
@@ -1509,6 +1507,13 @@ def register_project(name: str, root: str, kit: str | None = None,
     note = str(note or "").strip()
     if note:                       # the user's founding sentence → quoted first at every turn
         save_session(proj, founding_note=note)
+    with PROJECTS_LOCK:
+        data = read_projects_registry()
+        if any(p["id"] == pid for p in data["projects"]):
+            raise ValueError(f"duplicate project id: {pid}")
+        data["projects"].append(proj)
+        PROJECTS_PATH.parent.mkdir(parents=True, exist_ok=True)
+        atomic_write(PROJECTS_PATH, json.dumps(data, indent=2, ensure_ascii=False))
     return proj
 
 

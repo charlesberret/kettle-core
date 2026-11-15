@@ -618,6 +618,21 @@ class HelperTests(Base):
         with self.assertRaises(ValueError):
             server.register_project("Evil", "/etc")        # HOME is self.tmp in the fixture
 
+    def test_register_project_failed_desk_setup_leaves_no_registry_row(self):
+        # A `.kettle` that is a regular file blocks desk_dir()'s mkdir — the
+        # failure must precede the registry append, never half-register.
+        folder = self.tmp / "filedesk"; folder.mkdir()
+        (folder / ".kettle").write_text("not a desk", encoding="utf-8")
+        with self.assertRaises(ValueError):
+            server.register_project("Filedesk", str(folder))
+        reg = server.read_projects_registry()
+        self.assertFalse(
+            any(p["name"] == "Filedesk" for p in reg["projects"]))
+        # and a clean retry under a different name still works
+        (folder / ".kettle").unlink()
+        proj = server.register_project("Filedesk2", str(folder))
+        self.assertTrue(server.desk_dir(proj).is_dir())
+
     def test_register_project_creates_registry_on_first_run(self):
         server.PROJECTS_PATH = self.tmp / "fresh" / "projects.json"   # does not exist yet
         folder = self.tmp / "first"; folder.mkdir()
