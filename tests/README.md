@@ -42,3 +42,5 @@ Standalone verification tools in `tools/`:
 - `tools/check_family.py`: Status and contract compatibility checker across sibling repos (`kettle-desktop`, `kettle-vscode`) with optional serial test runner.
 - `tools/check_vendored.py`: Verifies pinned static assets (hashes, header versions, notices) against `tools/vendored-pins.json`, with optional `--osv` advisory checks.
 - `tools/stranger_sitting.py`: Walks a complete end-to-end stranger sitting against a stub curator on an isolated ephemeral desk.
+- `tools/stranger_install.py`: Literal INSTALL.md walkthrough in a throwaway HOME — venv + editable install, doctor, register, stub-curator found, `kettle-web` boot on an explicit non-4242 port, SIGTERM teardown.
+- `tools/xss_browser.py`: Runs the markdown-XSS payload suite through the vendored DOMPurify config in real headless Chrome; fails on any fired script vector.

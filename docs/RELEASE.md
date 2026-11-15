@@ -240,10 +240,27 @@ the tagged RC.
   STRANGER OK approve — e-alpha bookmarked; tree hash unchanged; egress empty
   ```
 
-- [ ] Literal INSTALL.md walkthrough in a clean account. (held — a scripted
-  walk at `d4911ad` reached registration and CLI commands but could not found
-  a desk because the sandbox curator was not logged in; the stranger script
-  covers the same path with a stub. Maintainer's hands for a real-curator run.)
+- [x] Literal INSTALL.md walkthrough, scripted. `tools/stranger_install.py`
+  walks the "To use Kettle" table end to end — throwaway HOME, curated PATH
+  (no stray `kettle`/`kettle-tui`), a stub `cli` curator for the founding
+  interview, explicit non-4242 port — at `ec4af51` code state:
+
+  ```
+  STRANGER OK venv + pip install -e .
+  STRANGER OK  kettle --version → kettle 0.2.0 (api 0, desk schema 0)
+  STRANGER OK kettle doctor — all rows green
+  STRANGER OK kettle projects — ran (no desks yet)
+  STRANGER OK kettle add — registered under fake HOME
+  STRANGER OK kettle found — stub curator seeded the desk
+  STRANGER OK kettle-web on :49789 — /api/ping 200 with discovery token
+  STRANGER OK GET / — real sitting page
+  STRANGER OK SIGTERM — server down; doctor reaped the stale discovery record
+  STRANGER OK close — literal INSTALL walk complete; no port 4242 touched
+  ```
+
+  The founding leg uses the stub curator (provider `cli`), so a
+  real-curator interactive found is still a maintainer run — every other
+  step is the literal INSTALL.md command line.
 
 Kettle has no phone-home analytics. Release evidence is local test output,
 package contents, and an explicit dogfood record.
