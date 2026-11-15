@@ -623,7 +623,15 @@ def want_mutate(qs: dict) -> bool:
 
 
 def project_root(proj: dict) -> Path:
-    return Path(proj["root"]).expanduser().resolve()
+    root = Path(proj["root"]).expanduser()
+    if not root.is_absolute():
+        # A stored relative root (a registry row predating the resolve-at-write
+        # fix) would resolve against whatever cwd the reader happens to run
+        # from — refuse loudly rather than fence or write the wrong folder.
+        raise ValueError(
+            f"stored project root is relative: {proj['root']!r} — "
+            "re-register the project or fix projects.json")
+    return root.resolve()
 
 
 def git_commit_activity(root: Path, weeks: int = 26) -> dict:
@@ -790,9 +798,14 @@ def sweep_user_comments_block(comments_map: dict[str, list[dict[str, str]]], ent
 def allowed_roots() -> list[Path]:
     roots = list(BASE_ALLOWED_ROOTS)
     try:
-        roots += [project_root(p) for p in load_projects()]
+        projects = load_projects()
     except Exception:  # noqa: BLE001 — registry problems surface elsewhere
-        pass
+        projects = []
+    for p in projects:
+        try:
+            roots.append(project_root(p))
+        except (OSError, ValueError, KeyError):
+            continue  # one corrupt row must not widen or sink the fence
     return roots
 
 

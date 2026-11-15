@@ -633,6 +633,24 @@ class HelperTests(Base):
         proj = server.register_project("Filedesk2", str(folder))
         self.assertTrue(server.desk_dir(proj).is_dir())
 
+    def test_stored_relative_root_never_resolves_per_cwd(self):
+        # A registry row predating the resolve-at-write fix must not silently
+        # fence the reader's cwd: project_root refuses it, and it cannot
+        # widen allowed_roots().
+        folder = self.tmp / "rel"; folder.mkdir()
+        proj = server.register_project("Rel", str(folder))
+        data = server.read_projects_registry()
+        for p in data["projects"]:
+            if p["id"] == proj["id"]:
+                p["root"] = "drifting/relative"
+        server.PROJECTS_PATH.write_text(json.dumps(data))
+        stored = [p for p in server.load_projects()
+                  if p["id"] == proj["id"]][0]
+        with self.assertRaises(ValueError):
+            server.project_root(stored)
+        self.assertNotIn((Path.cwd() / "drifting/relative").resolve(),
+                         server.allowed_roots())
+
     def test_register_project_creates_registry_on_first_run(self):
         server.PROJECTS_PATH = self.tmp / "fresh" / "projects.json"   # does not exist yet
         folder = self.tmp / "first"; folder.mkdir()

@@ -778,7 +778,11 @@ def cmd_projects(_args) -> int:
         print("  or, inside a folder: kettle init")
         return 0
     for p in projs:
-        root = server.project_root(p)
+        try:
+            root = server.project_root(p)
+        except (OSError, ValueError) as e:
+            print(f"{p['id']:<14} {p.get('name', p['id'])}   (root unreadable: {e})")
+            continue
         mark = "" if root.exists() else "   (root missing)"
         print(f"{p['id']:<14} {p.get('name', p['id'])}{mark}")
         print(f"{'':<14} {root}")
