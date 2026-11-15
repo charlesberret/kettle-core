@@ -2464,6 +2464,37 @@ class EndpointTests(ServerFixture):
                       {"id": "t", "name": "X", "root": str(self.tmp / "nope")})
         self.assertEqual(s2, 400)                                        # non-existent folder rejected
 
+    def test_edit_project_relative_root_stored_resolved(self):
+        # Same rule as register: a relative root must not drift with cwd.
+        rel = self.tmp / "relroot"; rel.mkdir()
+        cwd = os.getcwd()
+        os.chdir(self.tmp)
+        try:
+            s, j = _http("POST", f"{self.base}/api/projects/edit",
+                         {"id": "t", "name": "T", "root": "relroot"})
+        finally:
+            os.chdir(cwd)
+        self.assertEqual(s, 200)
+        p = next(x for x in j["projects"] if x["id"] == "t")
+        self.assertEqual(p["root"], str(rel.resolve()))
+
+    def test_egress_dir_refuses_desk_symlink_leading_outside(self):
+        from kettle import egress
+        proj = self.proj()
+        desk = server.project_root(proj) / ".kettle"
+        elsewhere = self.tmp / "elsewhere-egress"; elsewhere.mkdir()
+        shutil.rmtree(desk)
+        desk.symlink_to(elsewhere)
+        with self.assertRaises(ValueError):
+            egress.egress_dir(proj)
+
+    def test_file_shaped_setsweep_is_not_a_desk(self):
+        folder = self.tmp / "filelegacy"; folder.mkdir()
+        (folder / ".setsweep").write_text("not a desk", encoding="utf-8")
+        proj = server.register_project("Filelegacy", str(folder))
+        self.assertEqual(server.desk_dir(proj),
+                         (folder / ".kettle").resolve())
+
     def test_delete_project_unregisters_but_keeps_files(self):
         s, j = _http("POST", f"{self.base}/api/projects/delete", {"id": "t"})
         self.assertEqual(s, 200)

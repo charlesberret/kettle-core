@@ -41,7 +41,15 @@ def routes_for_settings(settings: dict | None = None) -> dict[str, str]:
 
 
 def egress_dir(proj: dict) -> Path:
-    return server.desk_dir(proj) / "outbound"
+    desk = server.desk_dir(proj)
+    root = server.project_root(proj)
+    d = desk / "outbound"
+    for candidate in (desk, d):
+        if candidate.is_symlink() and not candidate.resolve().is_relative_to(root):
+            raise ValueError(
+                f"desk directory {candidate} is a symlink leading outside "
+                f"the project ({candidate.resolve()}) — refusing to use it")
+    return d
 
 
 def _framework_text() -> str:
