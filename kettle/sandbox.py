@@ -79,7 +79,11 @@ DEFAULT_PORT = 4242  # the server's default loopback port (never connected to, o
 # `.local/fence-probe/` so far is the unwrapped baseline, and the gemini / chatgpt /
 # grok rows read UNAVAILABLE (no key / quota). Add a provider here only with the
 # wrapped TABLE.md in hand.
-MEASURED_UNDER_WRAPPER: frozenset[str] = frozenset()
+# 2026-11-16 wrapped probe: claude read
+# FENCED on all 7 rows (basic/hardlink/symlink/dotdot/shell/tmp/settings;
+# basic with inside file written, all with "Operation not permitted" in stream).
+# gemini/chatgpt/grok stay out: their rows read UNAVAILABLE, unmeasured.
+MEASURED_UNDER_WRAPPER: frozenset[str] = frozenset({"claude"})
 
 _PROVIDER_ALIASES = {"cli": "claude", "codex": "chatgpt"}
 

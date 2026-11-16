@@ -290,13 +290,18 @@ class PingHonestyTests(_Base):
 
     def test_unmeasured_providers_are_not_labelled_fenced(self):
         with patch.object(sandbox, "is_seatbelt_available", return_value=True):
-            for provider in ("claude", "cli", "grok", "chatgpt", "gemini"):
+            for provider in ("grok", "chatgpt", "gemini"):
                 with self.subTest(provider=provider):
                     pub = self.public(provider, {"enabled": True})
                     self.assertEqual(pub["fence"]["status"], sandbox.STATUS_UNMEASURED)
                     self.assertFalse(pub["fence"]["measured"])
                     self.assertTrue(pub["fence"]["enabled"])
                     self.assertFalse(pub["capabilities"]["fenced_writes"])
+            for provider in sandbox.MEASURED_UNDER_WRAPPER:
+                with self.subTest(measured=provider):
+                    pub = self.public(provider, {"enabled": True})
+                    self.assertEqual(pub["fence"]["status"], sandbox.STATUS_FENCED)
+                    self.assertTrue(pub["fence"]["measured"])
 
     @unittest.skipUnless(sys.platform == "darwin", "seatbelt is the macOS mechanism")
     def test_fenced_is_for_measured_provider_rows_only(self):
