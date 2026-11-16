@@ -3,6 +3,26 @@
 Kettle Core follows semantic versioning for its Python distribution. The API
 and Desk schema have their own integer contract versions.
 
+## [Unreleased]
+
+### Added
+
+- **Curator write containment (opt-in).** `kettle/sandbox.py` introduces OS-level
+  filesystem containment around curator turns when `curator.sandbox.enabled: true`,
+  wrapping spawned processes in a macOS `sandbox-exec` Seatbelt profile (or provider-native
+  sandboxing). Writes outside the registered project root and `.kettle/` are blocked
+  by the OS, while preserving necessary CLI session state and cache directories.
+  Turns refuse loudly with stream warnings if containment is configured but unavailable,
+  rather than silently executing uncontained.
+- **Containment reporting on `/api/ping`.** The discovery beacon exposes a structured
+  `curator.fence` object detailing containment status (`fenced`, `unfenced`, or `refused`),
+  the active mechanism (`macos-seatbelt`, `claude_native`, or `none`), and whether
+  sandbox containment is enabled in settings.
+- **Fence probe suite.** `tools/fence_probe.py` measures per-provider write boundaries
+  against live CLIs across multiple escape vectors (sibling directories, directory traversal,
+  symlinks, temporary directories, and user settings). An opt-in test (`tests/test_fence_probe.py`)
+  runs under `KETTLE_PROBE_LIVE=1`.
+
 ## [0.2.0] - 2026-11-13
 
 ### Added

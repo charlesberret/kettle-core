@@ -129,6 +129,13 @@ class ApiDocContract(unittest.TestCase):
             "server.py handlers missing from API.md",
         )
 
+    def test_ping_documents_fence_field(self):
+        text = API_DOC.read_text(encoding="utf-8")
+        self.assertIn('"fence"', text, "API.md GET /api/ping payload missing 'fence'")
+        self.assertIn("curator.fence", text, "API.md missing 'curator.fence' documentation")
+        for field in ("status", "mechanism", "enabled"):
+            self.assertIn(f"`{field}`", text, f"API.md missing fence field `{field}`")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -72,7 +72,8 @@ the tagged RC.
   § Compatibility: "API 0, desk schema 0, no compatibility change"
   § `kettle migrate`: dry-run-first migration of .setsweep/ desks → .kettle/
   § Security subsection: folder agent-config isolation, peer check, symlink
-    checks (carried under Changed → Security)
+    checks (carried under Changed → Security); curator write-fence is opt-in
+    and measured by tools/fence_probe.py
   ```
 - [x] Public documentation contains no private topology or maintainer-only
   operational state.

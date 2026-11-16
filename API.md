@@ -37,7 +37,18 @@ Authoritative implementation: `server.py`. Contract tests: `tests/test_server.py
   "started": "2026-07-11T14:00:00-0400",
   "projects": "/path/to/projects.json",
   "settings": "/path/to/settings.json",
-  "curator": { "provider": "claude", "command": "claude", "command_resolved": "...", "command_exists": true, "models": {} }
+  "curator": {
+    "provider": "claude",
+    "command": "claude",
+    "command_resolved": "...",
+    "command_exists": true,
+    "models": {},
+    "fence": {
+      "status": "unfenced",
+      "mechanism": "none",
+      "enabled": false
+    }
+  }
 }
 ```
 
@@ -50,6 +61,18 @@ contract versions are integers. (verified: both = 0 — kettle/kettle_contract.p
 still declare which values they support and report skew clearly instead of
 guessing at an unfamiliar route or file shape. A move to `1` is the explicit
 compatibility promise. DRAFT — needs maintainer check: the "move to 1" policy is stated intent, not yet code
+
+#### The `curator.fence` object
+
+The `curator.fence` object reports curator process write containment status:
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `status` | string | Containment status: reported from measurement. |
+| `mechanism` | string | Containment implementation: reported from measurement. |
+| `enabled` | boolean | Whether sandbox containment is active in settings (`curator.sandbox.enabled: true`). |
+
+When `curator.sandbox.enabled` is false, `status` reports `"unfenced"` and `mechanism` reports `"none"`.
 
 ### `POST /api/set-aside` (verified: route kettle/server.py:2276)
 
