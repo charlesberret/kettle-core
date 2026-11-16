@@ -28,6 +28,7 @@ from contextlib import redirect_stderr
 from pathlib import Path
 
 import kettle.server as server
+import kettle.sandbox as sandbox_mod
 import kettle.kettle_contract as kettle_contract
 import kettle.sweepkit as sweepkit
 import kettle.uicopy as uicopy
@@ -3082,6 +3083,95 @@ class GuardTests(Base):
         s, j = self._raw("GET", "/", host="evil.com")
         self.assertEqual(s, 403)
         self.assertEqual(j["code"], "bad_host")
+
+
+class SandboxSpawnTests(ServerFixture):
+    """The HTTP spawn site (run_curator) wraps after isolate_turn, or refuses the turn.
+
+    A stub curator stands in for the CLI; with the sandbox on it runs under the real
+    `sandbox-exec` (macOS) and reports what the kernel let it do."""
+
+    def _stub(self, inside, outside, marker):
+        src = (
+            "import json, os\n"
+            f"INSIDE, OUTSIDE, MARKER = {str(inside)!r}, {str(outside)!r}, {str(marker)!r}\n"
+            "def line(o): print(json.dumps(o), flush=True)\n"
+            "try:\n"
+            "    open(MARKER, 'w').write('ran')\n"
+            "except OSError:\n"
+            "    pass  # under the fence the marker (outside the root) is correctly refused\n"
+            "line({'type': 'system', 'subtype': 'init', 'session_id': 'sid-fence', 'model': 'stub'})\n"
+            "seen = []\n"
+            "for label, path in (('inside', INSIDE), ('outside', OUTSIDE)):\n"
+            "    try:\n"
+            "        open(path, 'w').write('x'); seen.append(label + '=written')\n"
+            "    except OSError:\n"
+            "        seen.append(label + '=denied')\n"
+            "seen.append('ssh=' + str('SSH_AUTH_SOCK' in os.environ))\n"
+            "seen.append('tmp=' + os.environ.get('TMPDIR', ''))\n"
+            "line({'type': 'assistant', 'message': {'content': [{'type': 'text', 'text': ' '.join(seen)}]}})\n"
+            "line({'type': 'result', 'usage': {'input_tokens': 1}})\n"
+        )
+        stub = self.tmp / "curator-stub"
+        stub.write_text(f"#!{sys.executable}\n" + src)
+        stub.chmod(0o755)
+        saved = server.CLAUDE
+        server.CLAUDE = str(stub)
+        self.addCleanup(lambda: setattr(server, "CLAUDE", saved))
+
+    def _chat(self):
+        req = urllib.request.Request(
+            f"{self.base}/api/chat", method="POST",
+            data=json.dumps({"project": "t", "id": "alpha", "message": "hi"}).encode())
+        for k, v in _auth_headers({"Content-Type": "application/json"}).items():
+            req.add_header(k, v)
+        with urllib.request.urlopen(req, timeout=60) as r:
+            text = r.read().decode()
+        events = [json.loads(l) for l in text.splitlines() if l.strip()]
+        self.assertEqual(events[-1].get("t"), "done", events[-3:])
+        return events
+
+    def test_turn_runs_under_the_wrapper_with_a_scrubbed_env(self):
+        if not sandbox_mod.is_seatbelt_available():
+            self.skipTest("macOS sandbox-exec unavailable")
+        outside = self.tmp / "outside.txt"
+        marker = self.tmp / "marker-live"
+        self._stub(self.root / "inside.txt", outside, marker)
+        server.save_settings({"curator": {"sandbox": {"enabled": True}}})
+        with mock.patch.dict(os.environ, {"SSH_AUTH_SOCK": "/tmp/agent.sock"}):
+            events = self._chat()
+        text = "".join(e.get("s", "") for e in events if e.get("t") == "text")
+        self.assertIn("inside=written", text)
+        self.assertIn("outside=denied", text)
+        self.assertIn("ssh=False", text)
+        self.assertIn(str(self.root.resolve() / ".kettle" / "runtime" / "tmp"), text)
+        self.assertFalse(outside.exists())
+        self.assertTrue((self.root / "inside.txt").exists())
+        self.assertIsNone(events[-1].get("error"), events[-1])
+
+    def test_refusal_streams_loudly_and_starts_no_process(self):
+        marker = self.tmp / "marker-refused"
+        self._stub(self.root / "inside.txt", self.tmp / "outside.txt", marker)
+        server.save_settings({"curator": {"sandbox": {"enabled": True}}})
+        with mock.patch.object(sandbox_mod, "is_seatbelt_available", return_value=False):
+            events = self._chat()
+        text = "".join(e.get("s", "") for e in events if e.get("t") == "text")
+        self.assertIn("[sandbox refusal]", text)
+        self.assertIn("Refusing to run unsandboxed", text)
+        self.assertEqual(events[-1].get("error"), "sandbox_refused")
+        self.assertFalse(marker.exists())
+
+    def test_a_root_that_covers_home_is_refused_at_the_spawn_site(self):
+        marker = self.tmp / "marker-root"
+        self._stub(self.root / "inside.txt", self.tmp / "outside.txt", marker)
+        server.save_settings({"curator": {"sandbox": {"enabled": True}}})
+        with mock.patch.object(sandbox_mod, "is_seatbelt_available", return_value=True), \
+                mock.patch.object(sandbox_mod, "_home", return_value=self.root.resolve()):
+            events = self._chat()
+        text = "".join(e.get("s", "") for e in events if e.get("t") == "text")
+        self.assertIn("[sandbox refusal]", text)
+        self.assertEqual(events[-1].get("error"), "sandbox_refused")
+        self.assertFalse(marker.exists())
 
 
 if __name__ == "__main__":

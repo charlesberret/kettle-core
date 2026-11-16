@@ -321,10 +321,12 @@ def build_turn_cmd(
     name: str | None = None,
     tools_tier: str | None = None,
     extra: list | None = None,
-    root: str | Path | None = None,
-    settings: dict | None = None,
 ) -> list:
-    """Dialect-aware headless argv for Claude / Grok / ChatGPT(Codex) / Gemini."""
+    """Dialect-aware headless argv for Claude / Grok / ChatGPT(Codex) / Gemini.
+
+    Not wrapped in the sandbox here: `runtime.isolate_turn` still rewrites Gemini's cwd and
+    Codex's argv after this returns, so the fence is applied at the spawn points, after it
+    (`sandbox.fence_turn`)."""
     cfg = current_curator()
     model = cfg.model_for(task, request_model)
     effort = cfg.effort_for(task)
@@ -345,8 +347,6 @@ def build_turn_cmd(
         effort=effort,
         extra=extra,
     )
-    if root is not None:
-        cmd, _status = sandbox.wrap_argv(cmd, root, cfg.provider, settings or load_settings())
     return cmd
 
 
@@ -410,12 +410,16 @@ def sandbox_refusal_notice(settings: dict | None = None, provider: str | None = 
     prov = provider or cfg.provider
     fence = sandbox.effective_fence(settings, prov)
     if sandbox.is_refused(fence.get("status", "")):
-        reason = fence.get("reason", "containment mechanism unavailable")
-        return (
-            f"[sandbox refusal] The curator sandbox is enabled, but the fence cannot be "
-            f"applied: {reason}. Refusing to run unsandboxed."
-        )
+        return sandbox_refusal_text(fence.get("reason", "containment mechanism unavailable"))
     return None
+
+
+def sandbox_refusal_text(reason: str) -> str:
+    """The loud stream text for a turn the fence refused."""
+    return (
+        f"[sandbox refusal] The curator sandbox is enabled, but the fence cannot be "
+        f"applied: {reason}. Refusing to run unsandboxed."
+    )
 
 
 CHATLOG_LOCK = threading.Lock()
@@ -2634,7 +2638,6 @@ class Handler(BaseHTTPRequestHandler):
             message, task="chat", request_model=d.get("model"),
             session_id=sid, system_append=sysprompt,
             name=session_name(proj), tools_tier="chat",
-            root=project_root(proj),
         )
 
         # record the active file (only when an entry is in play) so a same-file follow-up
@@ -2667,7 +2670,6 @@ class Handler(BaseHTTPRequestHandler):
         cmd = build_turn_cmd(
             "/compact", task="chat", request_model=d.get("model"),
             session_id=sid, tools_tier="chat",
-            root=project_root(proj),
         )
         self.run_curator(cmd, str(project_root(proj)), prior_sid=sid)
 
@@ -2685,7 +2687,6 @@ class Handler(BaseHTTPRequestHandler):
         cmd = build_turn_cmd(
             prompt, task="setup", request_model=d.get("model"),
             session_id=sid, name=session_name(proj), tools_tier="sweep",
-            root=project_root(proj),
         )
 
         def persist(new_sid):
@@ -2864,7 +2865,6 @@ class Handler(BaseHTTPRequestHandler):
         cmd = build_turn_cmd(
             prompt, task="setup", request_model=d.get("model"),
             session_id=sid, name=session_name(proj), tools_tier="sweep",
-            root=project_root(proj),
         )
 
         def persist(new_sid):
@@ -3030,7 +3030,6 @@ class Handler(BaseHTTPRequestHandler):
         prompt = build_found_prompt(proj, session_id=None, bootstrap=True)
         cmd = build_turn_cmd(
             prompt, task="setup", request_model=d.get("model"), tools_tier="sweep",
-            root=project_root(proj),
         )
         self.run_curator(cmd, str(project_root(proj)))
         mark_founded_if_filed(proj, founding_step=True)
@@ -3074,7 +3073,6 @@ class Handler(BaseHTTPRequestHandler):
             message, task="chat", request_model=d.get("model"),
             session_id=sid, system_append=role,
             name=session_name(proj), tools_tier="interview",
-            root=project_root(proj),
         )
 
         def persist(new_sid):
@@ -3128,7 +3126,6 @@ class Handler(BaseHTTPRequestHandler):
         cmd = build_turn_cmd(
             prompt, task="setup", request_model=d.get("model"),
             session_id=sid, name=session_name(proj), tools_tier="sweep",
-            root=project_root(proj),
         )
 
         def persist(new_sid):
@@ -3169,7 +3166,6 @@ class Handler(BaseHTTPRequestHandler):
         cmd = build_turn_cmd(
             prompt, task="setup", request_model=d.get("model"),
             session_id=sid, name=session_name(proj), tools_tier="sweep",
-            root=project_root(proj),
         )
 
         def persist(new_sid):
@@ -3215,28 +3211,40 @@ class Handler(BaseHTTPRequestHandler):
             except Exception:  # noqa: BLE001 — bookkeeping must not break the stream
                 pass
 
-        refusal = sandbox_refusal_notice()
-        if refusal:
+        def stream_refusal(text: str) -> None:
             self.send_response(200)
             self.send_header("Content-Type", "application/x-ndjson; charset=utf-8")
             self.send_header("Cache-Control", "no-cache")
             self.end_headers()
-            self.stream_line({"t": "text", "s": refusal + "\n\n"})
+            self.stream_line({"t": "text", "s": text + "\n\n"})
             self.stream_line({"t": "done", "error": "sandbox_refused"})
-            finish(False, refusal)
+            finish(False, text)
+
+        settings = load_settings()
+        provider = curator_mod.resolve_curator(settings).provider
+        refusal = sandbox_refusal_notice(settings, provider)
+        if refusal:
+            stream_refusal(refusal)
             return
 
         try:
             # stderr merged into stdout: a second unread pipe can deadlock the CLI mid-stream
             # The registered folder's own agent config must not run in this turn;
             # Gemini may spawn elsewhere (see runtime.isolate_turn). Stream bookkeeping
-            # below stays keyed on the project folder.
-            spawn_cmd, spawn_cwd = runtime.isolate_turn(cmd, cwd, current_curator().provider)
-            spawn_cmd, _st = sandbox.wrap_argv(spawn_cmd, cwd, current_curator().provider, load_settings())
-            proc = subprocess.Popen(
-                spawn_cmd, cwd=str(spawn_cwd), stdout=subprocess.PIPE,
-                stderr=subprocess.STDOUT, text=True, env=runtime.curator_env(),
+            # below stays keyed on the project folder. The fence goes on after
+            # isolate_turn, so the profile and the argv are the ones that actually run.
+            spawn_cmd, spawn_cwd = runtime.isolate_turn(cmd, cwd, provider)
+            fenced = sandbox.fence_turn(
+                spawn_cmd, cwd, provider, settings,
+                env=runtime.curator_env(), spawn_cwd=spawn_cwd,
             )
+            proc = subprocess.Popen(
+                fenced.argv, cwd=str(spawn_cwd), stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT, text=True, env=fenced.env,
+            )
+        except sandbox.SandboxRefusalError as exc:
+            stream_refusal(sandbox_refusal_text(str(exc)))
+            return
         except Exception as exc:  # noqa: BLE001 — executable missing / spawn refused
             msg = runtime.spawn_error_text(cmd, exc, current_curator().provider)
             finish(False, msg)

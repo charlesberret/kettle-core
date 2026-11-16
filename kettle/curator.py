@@ -674,6 +674,12 @@ class CuratorConfig:
     def as_public_dict(self) -> dict[str, Any]:
         from . import sandbox
         resolved = self.resolved_command()
+        fence = sandbox.effective_fence({"curator": {"sandbox": self.sandbox}}, self.provider)
+        caps = runtime.capabilities_for(self.provider)
+        # fenced_writes is a measurement, not an intent: true only where the wrapper is on
+        # for a provider the probe has read FENCED under it (status "fenced"), never for
+        # "unmeasured". Without the sandbox it stays the static, honest False.
+        caps["fenced_writes"] = fence.get("status") == sandbox.STATUS_FENCED
         efforts_pub = {
             t: (self.efforts.get(t) or self.effort or "default")
             for t in DEFAULT_MODELS
@@ -687,8 +693,8 @@ class CuratorConfig:
             "effort": self.effort_for("chat") or "default",
             "efforts": efforts_pub,
             "stream": self.stream_format(),
-            "capabilities": runtime.capabilities_for(self.provider),
-            "fence": sandbox.effective_fence(self.sandbox, self.provider),
+            "capabilities": caps,
+            "fence": fence,
         }
         hint = AUTH_HINT.get(self.provider)
         if hint:
@@ -817,11 +823,8 @@ def resolve_curator(settings: Optional[dict] = None) -> CuratorConfig:
                 continue
             efforts[k] = ev
 
-    sandbox_cfg = None
-    if isinstance(block, dict) and "sandbox" in block:
-        sandbox_cfg = block["sandbox"]
-    elif isinstance(settings, dict) and "sandbox" in settings:
-        sandbox_cfg = settings["sandbox"]
+    # The one spelling: curator.sandbox (an object; its `enabled` is the switch).
+    sandbox_cfg = block.get("sandbox") if isinstance(block.get("sandbox"), dict) else None
 
     return CuratorConfig(
         provider=provider, command=command, models=models,
@@ -876,6 +879,10 @@ def deep_merge_settings(cur: dict, patch: dict) -> dict:
             efforts_patch = val.get("efforts")
             for k, v in val.items():
                 if k in ("models", "menu", "efforts"):
+                    continue
+                if k == "sandbox" and isinstance(v, dict) and isinstance(base.get("sandbox"), dict):
+                    # a partial patch ({"enabled": false}) must not drop sibling keys
+                    base["sandbox"] = {**base["sandbox"], **v}
                     continue
                 base[k] = v
             provider = str(base.get("provider") or "claude").strip().lower() or "claude"

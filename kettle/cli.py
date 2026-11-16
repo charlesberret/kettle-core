@@ -927,11 +927,9 @@ def cmd_found(args) -> int:
     if refusal:
         print(f"Error: {refusal}", file=sys.stderr)
         return 1
-    root = server.project_root(proj)
     cmd = server.build_turn_cmd(
         prompt, task="setup", request_model=args.model,
         session_id=sid, name=server.session_name(proj), tools_tier="sweep",
-        root=root,
     )
     rt = runtime.Runtime(server.agent_bin(), server.desk_dir(proj) / "sessions",
                          provider=cfg.provider,
@@ -1008,11 +1006,9 @@ def cmd_refresh_briefs(args) -> int:
     if refusal:
         print(f"Error: {refusal}", file=sys.stderr)
         return 1
-    root = server.project_root(proj)
     cmd = server.build_turn_cmd(
         prompt, task="setup", request_model=args.model,
         session_id=sid, name=server.session_name(proj), tools_tier="sweep",
-        root=root,
     )
     rt = runtime.Runtime(server.agent_bin(), server.desk_dir(proj) / "sessions",
                          provider=cfg.provider,
@@ -1173,7 +1169,6 @@ def cmd_chat(args) -> int:
             message, task="chat", request_model=args.model,
             session_id=sid, system_append=sysprompt,
             name=server.session_name(proj), tools_tier="agent",
-            root=root,
         )
 
         server.save_session(proj, **({"last_entry": entry["id"]} if entry else {}),

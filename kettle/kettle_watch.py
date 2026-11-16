@@ -241,13 +241,15 @@ def intake_pass(proj: dict, st: dict, settings: dict) -> int:
                "--disallowedTools", "NotebookEdit", *CLAUDE_FOREIGN_AGENT_CONFIG_DENY,
                # the project's own .claude hooks / .mcp.json must not run (runtime.py)
                *CLAUDE_PROJECT_ISOLATION]
-        cmd, _status = sandbox.wrap_argv(cmd, root, "claude", settings)
-        if sandbox.is_refused(_status):
-            log_health(curated, status="error", error_msg=f"{proj['id']}: curate refused by sandbox: {_status}")
+        try:
+            fenced = sandbox.fence_turn(cmd, root, "claude", settings,
+                                        env=curator_env(), spawn_cwd=root)
+        except sandbox.SandboxRefusalError as exc:
+            log_health(curated, status="error", error_msg=f"{proj['id']}: curate refused by sandbox: {exc}")
             break
         try:
-            r = subprocess.run(cmd, cwd=str(root), capture_output=True, text=True, timeout=900,
-                               env=curator_env())
+            r = subprocess.run(fenced.argv, cwd=str(root), capture_output=True, text=True, timeout=900,
+                               env=fenced.env)
         except subprocess.TimeoutExpired:
             log_health(curated, status="error", error_msg=f"{proj['id']}: curate timed out on {src.name}")
             break

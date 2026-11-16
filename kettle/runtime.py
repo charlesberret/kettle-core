@@ -35,6 +35,7 @@ from pathlib import Path
 from typing import Callable, Iterable, Iterator, Optional
 
 from . import lineage
+from . import sandbox
 
 DEFAULT_WINDOW = 200_000
 
@@ -991,12 +992,22 @@ class Runtime:
     thin so the testable logic (above) stays pure."""
 
     def __init__(self, claude: str, sessions_dir: Path | str, window: int = DEFAULT_WINDOW,
-                 provider: str = "claude", idle_timeout: float = DEFAULT_IDLE_TIMEOUT_S):
+                 provider: str = "claude", idle_timeout: float = DEFAULT_IDLE_TIMEOUT_S,
+                 settings: Optional[dict] = None):
         self.claude = claude
         self.provider = provider
+        # Settings the sandbox gate reads. None = read settings.json at each spawn (never
+        # cached, never written), so a flip in Settings applies to the next turn.
+        self.settings = settings
         self.ledger = SessionLedger(sessions_dir)
         self.window = window
         self.idle_timeout = idle_timeout
+
+    def _sandbox_settings(self) -> dict:
+        if self.settings is not None:
+            return self.settings
+        from . import server  # lazy: server imports this module
+        return sandbox.settings_from_file(server.SETTINGS_PATH)
 
     def spawn(self, prompt: str, cwd: Path | str, session_id: Optional[str] = None,
               role: str = "chat", extra: Optional[list] = None,
@@ -1010,9 +1021,18 @@ class Runtime:
         if cmd is None:
             cmd = build_cmd(self.claude, prompt, session_id, extra, provider=self.provider)
         cmd, spawn_cwd = isolate_turn(cmd, cwd, self.provider)
+        # The fence goes on after isolate_turn (Gemini's cwd and Codex's argv are final
+        # by now) and before any process exists: a refusal ends the turn here.
         try:
-            proc = subprocess.Popen(cmd, cwd=str(spawn_cwd), stdout=subprocess.PIPE,
-                                    stderr=subprocess.STDOUT, text=True, env=curator_env())
+            fenced = sandbox.fence_turn(cmd, cwd, self.provider, self._sandbox_settings(),
+                                        env=curator_env(), spawn_cwd=spawn_cwd)
+        except sandbox.SandboxRefusalError as exc:
+            yield {"t": "error", "s": f"[sandbox refusal] {exc}. Refusing to run unsandboxed."}
+            yield {"t": "done", "usage": {}, "cost": 0}
+            return
+        try:
+            proc = subprocess.Popen(fenced.argv, cwd=str(spawn_cwd), stdout=subprocess.PIPE,
+                                    stderr=subprocess.STDOUT, text=True, env=fenced.env)
         except OSError as exc:  # missing / non-executable CLI: report it, don't traceback
             yield {"t": "error", "s": spawn_error_text(cmd, exc, self.provider)}
             yield {"t": "done", "usage": {}, "cost": 0}
