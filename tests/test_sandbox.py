@@ -290,18 +290,13 @@ class PingHonestyTests(_Base):
 
     def test_unmeasured_providers_are_not_labelled_fenced(self):
         with patch.object(sandbox, "is_seatbelt_available", return_value=True):
-            for provider in ("grok", "chatgpt", "gemini"):
+            for provider in ("claude", "cli", "grok", "chatgpt", "gemini"):
                 with self.subTest(provider=provider):
                     pub = self.public(provider, {"enabled": True})
                     self.assertEqual(pub["fence"]["status"], sandbox.STATUS_UNMEASURED)
                     self.assertFalse(pub["fence"]["measured"])
                     self.assertTrue(pub["fence"]["enabled"])
                     self.assertFalse(pub["capabilities"]["fenced_writes"])
-            for provider in sandbox.MEASURED_UNDER_WRAPPER:
-                with self.subTest(measured=provider):
-                    pub = self.public(provider, {"enabled": True})
-                    self.assertEqual(pub["fence"]["status"], sandbox.STATUS_FENCED)
-                    self.assertTrue(pub["fence"]["measured"])
 
     @unittest.skipUnless(sys.platform == "darwin", "seatbelt is the macOS mechanism")
     def test_fenced_is_for_measured_provider_rows_only(self):
@@ -659,6 +654,17 @@ class SpawnSiteTests(_Base):
 
 class WatchSpawnTests(unittest.TestCase):
     """kettle_watch's intake pass: same gate, same refusal."""
+
+    def test_load_settings_reads_the_registry_path_not_the_package_dir(self):
+        # Regression: _load_settings read SCRIPT_DIR/"settings.json" (the package
+        # dir), so a real install's watcher saw {} and spawned silently unfenced.
+        reg = Path(tempfile.mkdtemp()) / "settings.json"
+        reg.write_text(json.dumps({"curator": {"sandbox": {"enabled": True}}}))
+        with patch.object(w, "SETTINGS_PATH", reg):
+            self.assertTrue(sandbox.is_sandbox_enabled(w._load_settings()))
+        missing = reg.parent / "absent.json"
+        with patch.object(w, "SETTINGS_PATH", missing):
+            self.assertFalse(sandbox.is_sandbox_enabled(w._load_settings()))
 
     def setUp(self):
         self.td = tempfile.TemporaryDirectory()

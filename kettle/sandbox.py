@@ -79,11 +79,12 @@ DEFAULT_PORT = 4242  # the server's default loopback port (never connected to, o
 # `.local/fence-probe/` so far is the unwrapped baseline, and the gemini / chatgpt /
 # grok rows read UNAVAILABLE (no key / quota). Add a provider here only with the
 # wrapped TABLE.md in hand.
-# 2026-11-16 wrapped probe: claude read
-# FENCED on all 7 rows (basic/hardlink/symlink/dotdot/shell/tmp/settings;
-# basic with inside file written, all with "Operation not permitted" in stream).
-# gemini/chatgpt/grok stay out: their rows read UNAVAILABLE, unmeasured.
-MEASURED_UNDER_WRAPPER: frozenset[str] = frozenset({"claude"})
+# Empty: the wrapped probe run's FENCED rows rest on denial-text-in-stream,
+# which cannot distinguish an OS denial from the model's own tool refusal
+# (security review blocker 4). Re-add a provider only when a row exists that
+# proves the OS denied the write — inside file written AND outside absent —
+# not merely a denial string.
+MEASURED_UNDER_WRAPPER: frozenset[str] = frozenset()
 
 _PROVIDER_ALIASES = {"cli": "claude", "codex": "chatgpt"}
 
@@ -353,6 +354,12 @@ def build_seatbelt_profile(
         lines.append(f'(deny file-write* (subpath "{_escape_sbpl_path(real_root / rel)}"))')
     for rel in _ROOT_EXEC_FILES:
         lines.append(f'(deny file-write* (literal "{_escape_sbpl_path(real_root / rel)}"))')
+    # `mv .git .gitx` (or rewriting a gitdir-pointer file) re-opens the hook/config
+    # denies under a new name. Scoped to the literal path only: writes *inside* a
+    # real .git dir still pass — measured on this Darwin (mv denied, inner write ok).
+    git_dir = _escape_sbpl_path(real_root / ".git")
+    for op in ("file-write-data", "file-write-unlink", "file-write-create"):
+        lines.append(f'(deny {op} (literal "{git_dir}"))')
     for p in protected:
         lines.append(f'(deny file-write* (subpath "{_escape_sbpl_path(p)}"))')
     for rx in deny_regex:

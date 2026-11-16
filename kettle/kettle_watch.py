@@ -34,7 +34,7 @@ try:
     from . import kits  # the per-kind curator playbook (lens · urgency · first-queue heuristic)
 except ImportError:
     kits = None
-from .server import atomic_write, resolve_projects_path
+from .server import atomic_write, resolve_projects_path, SETTINGS_PATH
 from .runtime import CLAUDE_FOREIGN_AGENT_CONFIG_DENY, CLAUDE_PROJECT_ISOLATION, curator_env
 from . import sandbox
 
@@ -101,7 +101,7 @@ def log_health(curated: int, status: str = "ok", error_msg: str | None = None) -
 
 def _load_settings() -> dict:
     try:
-        return json.loads((SCRIPT_DIR / "settings.json").read_text())
+        return json.loads(SETTINGS_PATH.read_text())
     except (OSError, json.JSONDecodeError):
         return {}
 
