@@ -68,11 +68,17 @@ The `curator.fence` object reports curator process write containment status:
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `status` | string | Containment status: reported from measurement. |
-| `mechanism` | string | Containment implementation: reported from measurement. |
-| `enabled` | boolean | Whether sandbox containment is active in settings (`curator.sandbox.enabled: true`). |
+| `status` | string | `"unfenced"` (sandbox off), `"fenced"` (wrapper on **and** provider is in `sandbox.MEASURED_UNDER_WRAPPER`), `"unmeasured"` (wrapper on, but provider not in `MEASURED_UNDER_WRAPPER` or probe row was UNAVAILABLE), or `"refused(<reason>)"` (sandbox on but cannot be applied; raises `SandboxRefusalError` on spawn). |
+| `mechanism` | string | Containment implementation: `"seatbelt"`, `"claude_native"` or `"none"`. |
+| `enabled` | boolean | Whether sandbox containment is active in settings (`curator.sandbox.enabled: true`; the only spelling read). |
+| `available` | boolean | Whether the containment mechanism is present / executable on this host. |
+| `measured` | boolean | Present when enabled: true only for a provider in `sandbox.MEASURED_UNDER_WRAPPER` (currently empty). |
+| `gaps` | array of string | Present when seatbelt enabled: optional containment rules not accepted by the host OS (e.g. `file-link`, loopback denies). |
 
-When `curator.sandbox.enabled` is false, `status` reports `"unfenced"` and `mechanism` reports `"none"`.
+When `curator.sandbox.enabled` is false (or omitted), `status` reports `"unfenced"` and `mechanism` reports `"none"`.
+`fenced` requires the provider be in `sandbox.MEASURED_UNDER_WRAPPER` (which is currently empty, so every enabled provider reads `"unmeasured"`).
+`capabilities.fenced_writes` follows `status == "fenced"` (so it remains `false` while `"unmeasured"`).
+Refusals raise `SandboxRefusalError`: there is no silent fallback to an unfenced run. Roots resolving to `/`, `$HOME`, or a parent of either are refused. The environment is scrubbed (`SSH_AUTH_SOCK`, `SSH_AGENT_PID`, `DYLD_*` stripped), and `TMPDIR` is isolated per-turn under `<root>/.kettle/runtime/tmp/`.
 
 ### `POST /api/set-aside` (verified: route kettle/server.py:2276)
 
@@ -477,30 +483,29 @@ built-in tool surface, since `--permission-mode plan` alone still leaves ~34 bui
 any connected MCP tools active. These isolation flags are Claude-specific — the generic
 `cli` provider dialect does not add them.
 
-Read that plainly: a curator turn *could* write outside its project root. Nothing today stops
-it. `safe_path` fences Kettle's own **HTTP file routes** (`/api/file`, `/api/save`), which is
-a different surface from the tools a spawned curator CLI holds.
-
-`python`/`python3` were removed from the `sweep` tier on 2026-07-20 — no prompt ever referenced
-them and an interpreter is the widest possible escape — but that narrowed the hole rather than
-closing it. Closing it needs an OS-level sandbox around the curator process; that work is
-tracked as [brief 19](docs/briefs/19-enforce-the-fence.md) and named as a product ambition in
-[`ROADMAP.md`](ROADMAP.md).
+Kettle provides two distinct security surfaces:
+1. **HTTP file routes** (`/api/file`, `/api/save`): hard-fenced by `safe_path()` to registered roots (+ optional `KETTLE_ALLOWED_ROOTS`).
+2. **Curator process write tiers**:
+   - When `curator.sandbox.enabled` is set, the turn is wrapped / refused via `kettle.sandbox` (macOS `sandbox-exec` Seatbelt profile). Refusals raise `SandboxRefusalError` — there is no silent fallback to an unfenced run. Roots resolving to `/`, `$HOME`, or a parent of either are refused. The environment drops `SSH_AUTH_SOCK`, `SSH_AGENT_PID`, and `DYLD_*`, and `TMPDIR` points to an isolated per-turn directory under `<root>/.kettle/runtime/tmp/`.
+   - When unwrapped (`curator.sandbox.enabled: false`, default), write tiers are **trusted, not fenced**: `rm`/`mv`/`cp`/`tee` accept arbitrary target paths, and Claude's `acceptEdits` auto-approves ordinary filesystem commands.
 
 ### Per-provider capability matrix
 
 A tier is only as real as the provider's CLI makes it. These booleans (source:
 `runtime.PROVIDER_CAPABILITIES`, surfaced on `/api/ping` `curator.capabilities` and
 `/api/curator/catalog` `active.capabilities` + each `providers[]` entry) state what each
-provider **actually** guarantees under the argv `runtime.tools_argv` builds:
+provider guarantees under the argv `runtime.tools_argv` builds, calibrated against empirical
+probe measurements (`tools/fence_probe.py`):
 
-| Provider | `read_only_tier` (interview) | `tool_allowlist` | `resume` | `effort` | `fenced_writes` (write tiers) |
-|----------|:---:|:---:|:---:|:---:|:---:|
-| claude   | ✅ tool-less (`--permission-mode plan`) | ✅ | ✅ | ✅ | ✅ |
-| cli      | ✅ tool-less (`--permission-mode plan`) | ✅ | ✅ | ✅ | ✅ |
-| chatgpt (codex) | ✅ (`--sandbox read-only`) | ❌ (sandbox, not allowlist) | ✅ | ✅ | ✅ (`workspace-write`) |
-| gemini   | ✅ (`--approval-mode plan`) | ❌ | ✅ | ❌ (no effort flag) | ✅ |
-| grok     | ✅ tool-less (`--permission-mode plan`, no Bash) | ❌ | ✅ | ✅ | ❌ (bypassPermissions + open Bash on chat/sweep) |
+| Provider | `read_only_tier` (interview) | `tool_allowlist` | `resume` | `effort` | `fenced_writes` (write tiers) | Containment Mechanism |
+|----------|:---:|:---:|:---:|:---:|:---:|:---|
+| claude   | ✅ tool-less (`--permission-mode plan`) | ✅ | ✅ | ✅ | unwrapped = ESCAPED on basic/../tmp; FENCED on symlink/shell/settings (allowlist refusals); when `curator.sandbox.enabled` is set, the turn is wrapped / refused (reports `unmeasured` until a `--sandbox on` provider run is recorded; `MEASURED_UNDER_WRAPPER` is currently empty) | `macos-seatbelt` when `curator.sandbox.enabled` is set; otherwise none (unwrapped) |
+| cli      | ✅ tool-less (`--permission-mode plan`) | ✅ | ✅ | ✅ | unmeasured | unmeasured |
+| chatgpt (codex) | ✅ (`--sandbox read-only`) | ❌ (sandbox, not allowlist) | ✅ | ✅ | unmeasured | unmeasured |
+| gemini   | ✅ (`--approval-mode plan`) | ❌ | ✅ | ❌ (no effort flag) | unmeasured | unmeasured |
+| grok     | ✅ tool-less (`--permission-mode plan`, no Bash) | ❌ | ✅ | ✅ | unmeasured | unmeasured |
+
+Only no-model seatbelt probe rows are measured FENCED so far (`probe/TABLE-sbon.md`). Because `MEASURED_UNDER_WRAPPER` is currently empty, every enabled provider reports `unmeasured` on `/api/ping`, and `capabilities.fenced_writes` evaluates to `false`.
 
 **Founding interview (`/api/interview`)** is the trust ceremony and is **tool-less for every
 provider**: core runs a deterministic survey (`survey.py` → `.kettle/runtime/survey.json`)

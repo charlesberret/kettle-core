@@ -44,8 +44,10 @@ contracts are still at `0`.
 - ~~Add explicit Host and Origin validation to the localhost HTTP surface.~~
 - ~~Design a per-boot authentication token shared through the local discovery
   record.~~ (shipped: `X-Kettle-Token` + Host/Origin; [`docs/AUTH-TOKEN.md`](./docs/AUTH-TOKEN.md))
-- Replace any provider permission that is only prompt-fenced with an enforceable
-  process or filesystem boundary where the host permits it.
+- ~~Replace any provider permission that is only prompt-fenced with an enforceable
+  process or filesystem boundary where the host permits it.~~ (opt-in containment ships
+  via `kettle.sandbox` macOS Seatbelt profile when `curator.sandbox.enabled: true`; not
+  fenced by default; reports `unmeasured` until measured under wrapper).
 - Keep remote and multi-user serving out of scope until there is a separate
   threat model.
 

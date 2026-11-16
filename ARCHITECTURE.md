@@ -76,11 +76,18 @@ Wire contract: [`API.md`](./API.md).
 | project-write | review chat, sweep, found/finish | Edit / Write under `acceptEdits`, run with the project as cwd, plus a short shell allowlist with no program-running commands |
 | never | anyone | a registered folder's own agent config (hooks, MCP servers: Claude runs with `--setting-sources user --strict-mcp-config`); auto-mutation of append-only records by core |
 
-**Honest fence:** the HTTP file API is fenced (`safe_path`, registered roots). Curator write
-tiers are **trusted, not fenced**: `rm`/`mv`/`cp`/`tee` take arbitrary paths, Claude's
-`acceptEdits` auto-approves ordinary filesystem commands, and Grok's write tier is
-`bypassPermissions` with open Bash (`fenced_writes: False`). Only an OS sandbox around the
-curator process would enforce the project root (`docs/briefs/19-enforce-the-fence.md`).
+**Honest fence:** the HTTP file API is fenced (`safe_path`, registered roots).
+For curator write tiers, Kettle distinguishes between OS-level containment and tool allowlists:
+
+- When `curator.sandbox.enabled` is set, the turn is wrapped / refused via `kettle.sandbox` (macOS `sandbox-exec` Seatbelt profile). Refusals raise `SandboxRefusalError` — there is no silent fallback to an unfenced run. Roots resolving to `/`, `$HOME`, or a parent of either are refused. The environment drops `SSH_AUTH_SOCK`, `SSH_AGENT_PID`, and `DYLD_*`, and `TMPDIR` points to an isolated per-turn directory under `<root>/.kettle/runtime/tmp/`.
+- When unwrapped (`curator.sandbox.enabled: false`, default), write tiers are **trusted, not fenced**: `rm`/`mv`/`cp`/`tee` take arbitrary paths, and Claude's `acceptEdits` auto-approves ordinary filesystem commands. Tool allowlists constrain *which* binaries run, but not *where* they write.
+
+**Measured write-tier status from empirical probe (`tools/fence_probe.py`):**
+- **claude**: unwrapped = ESCAPED on basic/../tmp; FENCED on symlink/shell/settings (allowlist refusals). When `curator.sandbox.enabled` is set, the turn is wrapped / refused (reports `unmeasured` until a `--sandbox on` provider run is recorded; `sandbox.MEASURED_UNDER_WRAPPER` is currently empty).
+- **chatgpt**: unmeasured.
+- **gemini**: unmeasured.
+- **grok**: unmeasured.
+- **cli**: unmeasured.
 
 Provider quirks for *write* tiers are single-sourced in `runtime.PROVIDER_CAPABILITIES`.
 Founding no longer depends on per-provider read-only shell modes.

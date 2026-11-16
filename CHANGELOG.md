@@ -13,11 +13,22 @@ and Desk schema have their own integer contract versions.
   sandboxing). Writes outside the registered project root and `.kettle/` are blocked
   by the OS, while preserving necessary CLI session state and cache directories.
   Turns refuse loudly with stream warnings if containment is configured but unavailable,
-  rather than silently executing uncontained.
+  rather than silently executing uncontained. The wrapper goes on after the turn's argv and
+  working folder are final, at every place a curator process starts (the HTTP routes, the
+  CLI runtime, the folder watcher); a refusal is an exception (`SandboxRefusalError`), never
+  a status a caller can skip. The profile denies reading Kettle's discovery file and connecting
+  to its loopback port, drops `SSH_AUTH_SOCK`, `SSH_AGENT_PID`, and `DYLD_*` from the curator's
+  environment, gives each turn its own `TMPDIR` under `<root>/.kettle/runtime/tmp/`, refuses a root
+  that is `/`, `$HOME` or a parent of either, and limits `~/.claude` to the project's own session
+  folder (never its `memory/`) and the CLI's scratch directories. `curator.sandbox.enabled` is the
+  only settings spelling read.
 - **Containment reporting on `/api/ping`.** The discovery beacon exposes a structured
-  `curator.fence` object detailing containment status (`fenced`, `unfenced`, or `refused`),
-  the active mechanism (`macos-seatbelt`, `claude_native`, or `none`), and whether
-  sandbox containment is enabled in settings.
+  `curator.fence` object detailing containment status (`unfenced`, `fenced`, `unmeasured`,
+  or `refused(...)`), the active mechanism (`seatbelt`, `claude_native`, or `none`), and
+  whether sandbox containment is enabled in settings. `fenced` requires the provider be in
+  `sandbox.MEASURED_UNDER_WRAPPER` (currently empty); a provider the wrapper is applied to but
+  the probe has not measured under `--sandbox on` reads `unmeasured`, and `fenced_writes` stays
+  false there.
 - **Fence probe suite.** `tools/fence_probe.py` measures per-provider write boundaries
   against live CLIs across multiple escape vectors (sibling directories, directory traversal,
   symlinks, temporary directories, and user settings). An opt-in test (`tests/test_fence_probe.py`)
