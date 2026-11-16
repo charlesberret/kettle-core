@@ -50,6 +50,7 @@ from . import sweepkit  # mechanical sweep close-kit (status · archive · stage
 from . import theme_catalog  # bundled + user color theme packs (web, desktop, CLI)
 from . import gitmap  # local git contribution heatmap (desk chrome; no network)
 from . import uicopy  # canonical sitting UI copy: catalog + user overrides
+from . import sandbox  # curator process containment fence
 
 HOME = Path.home()
 
@@ -320,6 +321,8 @@ def build_turn_cmd(
     name: str | None = None,
     tools_tier: str | None = None,
     extra: list | None = None,
+    root: str | Path | None = None,
+    settings: dict | None = None,
 ) -> list:
     """Dialect-aware headless argv for Claude / Grok / ChatGPT(Codex) / Gemini."""
     cfg = current_curator()
@@ -332,7 +335,7 @@ def build_turn_cmd(
         def resolved_command(self):
             return agent_bin()
 
-    return runtime.build_argv(
+    cmd = runtime.build_argv(
         _Bin(), prompt,
         session_id=session_id,
         system_append=system_append,
@@ -342,6 +345,9 @@ def build_turn_cmd(
         effort=effort,
         extra=extra,
     )
+    if root is not None:
+        cmd, _status = sandbox.wrap_argv(cmd, root, cfg.provider, settings or load_settings())
+    return cmd
 
 
 READ_ONLY_UNAVAILABLE = "read_only_unavailable"
@@ -394,6 +400,22 @@ def read_only_downgrade_notice() -> str | None:
         f"[read-only downgrade] {label} cannot fence this turn to read-only; proceeding "
         f"because curator.allow_unfenced_readonly is set. The curator may run shell/writes."
     )
+
+
+def sandbox_refusal_notice(settings: dict | None = None, provider: str | None = None) -> str | None:
+    """When the curator sandbox is enabled but cannot be applied, returns a loud
+    stream notice text. Returns None when sandbox is disabled or applied cleanly."""
+    settings = load_settings() if settings is None else settings
+    cfg = curator_mod.resolve_curator(settings)
+    prov = provider or cfg.provider
+    fence = sandbox.effective_fence(settings, prov)
+    if sandbox.is_refused(fence.get("status", "")):
+        reason = fence.get("reason", "containment mechanism unavailable")
+        return (
+            f"[sandbox refusal] The curator sandbox is enabled, but the fence cannot be "
+            f"applied: {reason}. Refusing to run unsandboxed."
+        )
+    return None
 
 
 CHATLOG_LOCK = threading.Lock()
@@ -2100,6 +2122,7 @@ class Handler(BaseHTTPRequestHandler):
                 # old kettle holding the port — and lets anyone tell us apart
                 # from a foreign service
                 cfg = current_curator()
+                cur_dict = cfg.as_public_dict()
                 self.send_json({
                     "app": "kettle",
                     **kettle_contract.identity(),
@@ -2108,7 +2131,8 @@ class Handler(BaseHTTPRequestHandler):
                     "started": SERVER_STARTED,
                     "projects": str(PROJECTS_PATH),
                     "settings": str(SETTINGS_PATH),
-                    "curator": cfg.as_public_dict(),
+                    "curator": cur_dict,
+                    "fence": cur_dict.get("fence", {}),
                 })
             elif url.path == "/api/projects":
                 self.send_json({
@@ -2610,6 +2634,7 @@ class Handler(BaseHTTPRequestHandler):
             message, task="chat", request_model=d.get("model"),
             session_id=sid, system_append=sysprompt,
             name=session_name(proj), tools_tier="chat",
+            root=project_root(proj),
         )
 
         # record the active file (only when an entry is in play) so a same-file follow-up
@@ -2642,6 +2667,7 @@ class Handler(BaseHTTPRequestHandler):
         cmd = build_turn_cmd(
             "/compact", task="chat", request_model=d.get("model"),
             session_id=sid, tools_tier="chat",
+            root=project_root(proj),
         )
         self.run_curator(cmd, str(project_root(proj)), prior_sid=sid)
 
@@ -2659,6 +2685,7 @@ class Handler(BaseHTTPRequestHandler):
         cmd = build_turn_cmd(
             prompt, task="setup", request_model=d.get("model"),
             session_id=sid, name=session_name(proj), tools_tier="sweep",
+            root=project_root(proj),
         )
 
         def persist(new_sid):
@@ -2837,6 +2864,7 @@ class Handler(BaseHTTPRequestHandler):
         cmd = build_turn_cmd(
             prompt, task="setup", request_model=d.get("model"),
             session_id=sid, name=session_name(proj), tools_tier="sweep",
+            root=project_root(proj),
         )
 
         def persist(new_sid):
@@ -3002,6 +3030,7 @@ class Handler(BaseHTTPRequestHandler):
         prompt = build_found_prompt(proj, session_id=None, bootstrap=True)
         cmd = build_turn_cmd(
             prompt, task="setup", request_model=d.get("model"), tools_tier="sweep",
+            root=project_root(proj),
         )
         self.run_curator(cmd, str(project_root(proj)))
         mark_founded_if_filed(proj, founding_step=True)
@@ -3045,6 +3074,7 @@ class Handler(BaseHTTPRequestHandler):
             message, task="chat", request_model=d.get("model"),
             session_id=sid, system_append=role,
             name=session_name(proj), tools_tier="interview",
+            root=project_root(proj),
         )
 
         def persist(new_sid):
@@ -3098,6 +3128,7 @@ class Handler(BaseHTTPRequestHandler):
         cmd = build_turn_cmd(
             prompt, task="setup", request_model=d.get("model"),
             session_id=sid, name=session_name(proj), tools_tier="sweep",
+            root=project_root(proj),
         )
 
         def persist(new_sid):
@@ -3138,6 +3169,7 @@ class Handler(BaseHTTPRequestHandler):
         cmd = build_turn_cmd(
             prompt, task="setup", request_model=d.get("model"),
             session_id=sid, name=session_name(proj), tools_tier="sweep",
+            root=project_root(proj),
         )
 
         def persist(new_sid):
@@ -3183,12 +3215,24 @@ class Handler(BaseHTTPRequestHandler):
             except Exception:  # noqa: BLE001 — bookkeeping must not break the stream
                 pass
 
+        refusal = sandbox_refusal_notice()
+        if refusal:
+            self.send_response(200)
+            self.send_header("Content-Type", "application/x-ndjson; charset=utf-8")
+            self.send_header("Cache-Control", "no-cache")
+            self.end_headers()
+            self.stream_line({"t": "text", "s": refusal + "\n\n"})
+            self.stream_line({"t": "done", "error": "sandbox_refused"})
+            finish(False, refusal)
+            return
+
         try:
             # stderr merged into stdout: a second unread pipe can deadlock the CLI mid-stream
             # The registered folder's own agent config must not run in this turn;
             # Gemini may spawn elsewhere (see runtime.isolate_turn). Stream bookkeeping
             # below stays keyed on the project folder.
             spawn_cmd, spawn_cwd = runtime.isolate_turn(cmd, cwd, current_curator().provider)
+            spawn_cmd, _st = sandbox.wrap_argv(spawn_cmd, cwd, current_curator().provider, load_settings())
             proc = subprocess.Popen(
                 spawn_cmd, cwd=str(spawn_cwd), stdout=subprocess.PIPE,
                 stderr=subprocess.STDOUT, text=True, env=runtime.curator_env(),

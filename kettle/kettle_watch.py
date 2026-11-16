@@ -36,6 +36,7 @@ except ImportError:
     kits = None
 from .server import atomic_write, resolve_projects_path
 from .runtime import CLAUDE_FOREIGN_AGENT_CONFIG_DENY, CLAUDE_PROJECT_ISOLATION, curator_env
+from . import sandbox
 
 HOME = Path.home()
 PROJECTS = resolve_projects_path()
@@ -240,6 +241,10 @@ def intake_pass(proj: dict, st: dict, settings: dict) -> int:
                "--disallowedTools", "NotebookEdit", *CLAUDE_FOREIGN_AGENT_CONFIG_DENY,
                # the project's own .claude hooks / .mcp.json must not run (runtime.py)
                *CLAUDE_PROJECT_ISOLATION]
+        cmd, _status = sandbox.wrap_argv(cmd, root, "claude", settings)
+        if sandbox.is_refused(_status):
+            log_health(curated, status="error", error_msg=f"{proj['id']}: curate refused by sandbox: {_status}")
+            break
         try:
             r = subprocess.run(cmd, cwd=str(root), capture_output=True, text=True, timeout=900,
                                env=curator_env())

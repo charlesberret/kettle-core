@@ -601,6 +601,7 @@ def build_catalog(settings: Optional[dict] = None) -> dict[str, Any]:
                 for t in DEFAULT_MODELS
             },
             "capabilities": runtime.capabilities_for(cfg.provider),
+            "fence": cfg.as_public_dict().get("fence", {}),
         },
     }
 
@@ -616,6 +617,8 @@ class CuratorConfig:
     effort: str = ""
     # Per-task effort overrides: {setup, chat} → level id (same names as EFFORT_BY_PROVIDER).
     efforts: dict[str, str] = field(default_factory=dict)
+    # Optional curator sandbox configuration block.
+    sandbox: Optional[dict] = None
 
     def stream_format(self) -> str:
         return STREAM_LABEL.get(self.provider, "unknown")
@@ -669,6 +672,7 @@ class CuratorConfig:
         return m
 
     def as_public_dict(self) -> dict[str, Any]:
+        from . import sandbox
         resolved = self.resolved_command()
         efforts_pub = {
             t: (self.efforts.get(t) or self.effort or "default")
@@ -684,6 +688,7 @@ class CuratorConfig:
             "efforts": efforts_pub,
             "stream": self.stream_format(),
             "capabilities": runtime.capabilities_for(self.provider),
+            "fence": sandbox.effective_fence(self.sandbox, self.provider),
         }
         hint = AUTH_HINT.get(self.provider)
         if hint:
@@ -812,9 +817,15 @@ def resolve_curator(settings: Optional[dict] = None) -> CuratorConfig:
                 continue
             efforts[k] = ev
 
+    sandbox_cfg = None
+    if isinstance(block, dict) and "sandbox" in block:
+        sandbox_cfg = block["sandbox"]
+    elif isinstance(settings, dict) and "sandbox" in settings:
+        sandbox_cfg = settings["sandbox"]
+
     return CuratorConfig(
         provider=provider, command=command, models=models,
-        effort=effort, efforts=efforts,
+        effort=effort, efforts=efforts, sandbox=sandbox_cfg,
     )
 
 

@@ -902,15 +902,19 @@ class EndpointTests(ServerFixture):
         s, j = _http("GET", f"{self.base}/api/ping")
         self.assertEqual(s, 200)
         caps = j["curator"]["capabilities"]
-        # default provider is claude — interview tool-less + fenced writes on chat/sweep
+        # default provider is claude — interview tool-less; write tiers unfenced without sandbox
         self.assertTrue(caps["read_only_tier"])
-        self.assertTrue(caps["fenced_writes"])
+        self.assertFalse(caps["fenced_writes"])
+        self.assertIn("fence", j["curator"])
+        self.assertEqual(j["curator"]["fence"]["status"], "unfenced")
 
         s2, cat = _http("GET", f"{self.base}/api/curator/catalog")
         self.assertEqual(s2, 200)
         self.assertIn("capabilities", cat["active"])
+        self.assertIn("fence", cat["active"])
         by_id = {p["id"]: p for p in cat["providers"]}
         self.assertTrue(by_id["claude"]["capabilities"]["read_only_tier"])
+        self.assertFalse(by_id["claude"]["capabilities"]["fenced_writes"])
         # Grok interview is tool-less (core survey); write tiers still unfenced
         self.assertTrue(by_id["grok"]["capabilities"]["read_only_tier"])
         self.assertFalse(by_id["grok"]["capabilities"]["fenced_writes"])

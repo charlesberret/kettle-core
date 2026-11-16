@@ -664,11 +664,11 @@ class TestProviderCapabilities(unittest.TestCase):
         # grok ignores --tools headless; passing it would look like a fence that isn't one
         self.assertNotIn("--tools", argv)
 
-    def test_claude_family_guarantees_read_only_and_fenced_writes(self):
+    def test_claude_family_guarantees_read_only_and_unfenced_writes(self):
         for p in ("claude", "cli"):
             caps = runtime.capabilities_for(p)
             self.assertTrue(caps["read_only_tier"])
-            self.assertTrue(caps["fenced_writes"])
+            self.assertFalse(caps["fenced_writes"])
             self.assertTrue(caps["tool_allowlist"])
 
     def test_codex_alias_resolves_to_chatgpt(self):

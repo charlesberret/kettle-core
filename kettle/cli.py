@@ -923,9 +923,15 @@ def cmd_found(args) -> int:
     # build_turn_cmd → runtime.build_argv single-source the sweep tier (write powers,
     # confined by cwd + acceptEdits) and the dialect flags — no Claude hardcoding.
     cfg = server.current_curator()
+    refusal = server.sandbox_refusal_notice()
+    if refusal:
+        print(f"Error: {refusal}", file=sys.stderr)
+        return 1
+    root = server.project_root(proj)
     cmd = server.build_turn_cmd(
         prompt, task="setup", request_model=args.model,
         session_id=sid, name=server.session_name(proj), tools_tier="sweep",
+        root=root,
     )
     rt = runtime.Runtime(server.agent_bin(), server.desk_dir(proj) / "sessions",
                          provider=cfg.provider,
@@ -998,9 +1004,15 @@ def cmd_refresh_briefs(args) -> int:
     n = len(server.load_queue(proj).get("entries") or [])
     sid = server.load_session(proj).get("session_id")
     cfg = server.current_curator()
+    refusal = server.sandbox_refusal_notice()
+    if refusal:
+        print(f"Error: {refusal}", file=sys.stderr)
+        return 1
+    root = server.project_root(proj)
     cmd = server.build_turn_cmd(
         prompt, task="setup", request_model=args.model,
         session_id=sid, name=server.session_name(proj), tools_tier="sweep",
+        root=root,
     )
     rt = runtime.Runtime(server.agent_bin(), server.desk_dir(proj) / "sessions",
                          provider=cfg.provider,
@@ -1150,6 +1162,10 @@ def cmd_chat(args) -> int:
             if orient:
                 sysprompt += "\n\n" + orient
 
+        refusal = server.sandbox_refusal_notice()
+        if refusal:
+            print(f"Error: {refusal}", file=sys.stderr)
+            return 1
         # Same single source as the HTTP routes: build_turn_cmd resolves the provider
         # from settings and maps the "agent" tier + dialect flags. The CLI review chat
         # keeps its established (agent-tier) write powers, now provider-correct.
@@ -1157,6 +1173,7 @@ def cmd_chat(args) -> int:
             message, task="chat", request_model=args.model,
             session_id=sid, system_append=sysprompt,
             name=server.session_name(proj), tools_tier="agent",
+            root=root,
         )
 
         server.save_session(proj, **({"last_entry": entry["id"]} if entry else {}),

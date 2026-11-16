@@ -634,15 +634,16 @@ def curator_env(base: Optional[dict] = None) -> dict:
 #       than a coarse sandbox / approval mode (chatgpt/gemini) or open Bash (grok).
 #   resume — threads a prior session (--resume / `exec resume`).
 #   effort — honors a reasoning-effort flag (EFFORT_BY_PROVIDER is non-empty; gemini none).
-#   fenced_writes — write tiers stay inside the project cwd (allowlist or workspace
-#       sandbox) rather than open Bash. grok write = bypassPermissions + open Bash → not
-#       fenced.
+#   fenced_writes — write tiers stay inside the project cwd by default.
+#       Measured without an OS sandbox, no provider CLI guarantees this (Claude's
+#       acceptEdits auto-approves arbitrary paths; Grok runs open Bash; Codex/Gemini
+#       take arbitrary paths) → all False. Enforced containment requires kettle.sandbox.
 PROVIDER_CAPABILITIES: dict[str, dict[str, bool]] = {
-    "claude":  {"read_only_tier": True,  "tool_allowlist": True,  "resume": True, "effort": True,  "fenced_writes": True},
-    "cli":     {"read_only_tier": True,  "tool_allowlist": True,  "resume": True, "effort": True,  "fenced_writes": True},
+    "claude":  {"read_only_tier": True,  "tool_allowlist": True,  "resume": True, "effort": True,  "fenced_writes": False},
+    "cli":     {"read_only_tier": True,  "tool_allowlist": True,  "resume": True, "effort": True,  "fenced_writes": False},
     "grok":    {"read_only_tier": True,  "tool_allowlist": False, "resume": True, "effort": True,  "fenced_writes": False},
-    "chatgpt": {"read_only_tier": True,  "tool_allowlist": False, "resume": True, "effort": True,  "fenced_writes": True},
-    "gemini":  {"read_only_tier": True,  "tool_allowlist": False, "resume": True, "effort": False, "fenced_writes": True},
+    "chatgpt": {"read_only_tier": True,  "tool_allowlist": False, "resume": True, "effort": True,  "fenced_writes": False},
+    "gemini":  {"read_only_tier": True,  "tool_allowlist": False, "resume": True, "effort": False, "fenced_writes": False},
 }
 
 CAPABILITY_KEYS = ("read_only_tier", "tool_allowlist", "resume", "effort", "fenced_writes")
