@@ -1,0 +1,17 @@
+name: brief-refresh
+description: >
+  Refresh a synthetic stockroom code desk for a reviewer checking handheld
+  compatibility and the difference between an unknown count and an observed zero.
+scenarios:
+  - id: stockroom-brief-refresh
+    title: Refresh the stockroom review queue
+    fixture: fixtures/brief-refresh/project
+    phase: refresh-briefs
+    summary: >
+      Ten stale briefs cover a producer, its deployed reader, conflicting
+      documentation, a failed check, and a report the reviewer cannot open.
+      The capture tool stages this project and its queue seed on a fresh desk.
+    expect:
+      - every brief and ask gives a source-grounded next action
+      - the missing report is identified
+      - protected queue fields and project files are preserved

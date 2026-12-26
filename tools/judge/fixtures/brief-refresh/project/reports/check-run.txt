@@ -1,0 +1,6 @@
+Nightly export smoke check, build 417
+Input: two shelves, identical item code, different bins
+Expected order: bin A before bin B
+Observed order: bin B before bin A
+Result: FAIL (1 failing check)
+The input list placed bin B first. No repeat run recorded.

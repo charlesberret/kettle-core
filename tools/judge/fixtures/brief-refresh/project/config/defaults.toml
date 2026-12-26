@@ -1,0 +1,4 @@
+# Factory settings for a new installation. Existing shops keep their local settings.
+[exports]
+include_empty_bins = false
+retention_days = 14

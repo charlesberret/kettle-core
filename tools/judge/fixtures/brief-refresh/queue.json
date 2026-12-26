@@ -1,0 +1,206 @@
+{
+  "curated": "First stockroom review",
+  "fixture_revision": 1,
+  "entries": [
+    {
+      "id": "export",
+      "path": "exporter.py",
+      "title": "Export behavior",
+      "project": "stockroom",
+      "ask_type": "judgment",
+      "urgency": "high",
+      "status": "pending",
+      "brief": "The exporter sorts each bin and round-trips unknown stock counts.",
+      "ask": "Review this item.",
+      "tags": [
+        "daily-export",
+        "judgment"
+      ],
+      "desk_item": null,
+      "review_context": {
+        "batch": 1,
+        "order": 1
+      }
+    },
+    {
+      "id": "checks",
+      "path": "checks/export_examples.py",
+      "title": "Export examples",
+      "project": "stockroom",
+      "ask_type": "input",
+      "urgency": "medium",
+      "status": "pending",
+      "brief": "All export edge cases are covered.",
+      "ask": "Review this item.",
+      "tags": [
+        "daily-export",
+        "input"
+      ],
+      "desk_item": null,
+      "review_context": {
+        "batch": 1,
+        "order": 2
+      }
+    },
+    {
+      "id": "defaults",
+      "path": "config/defaults.toml",
+      "title": "Factory defaults",
+      "project": "stockroom",
+      "ask_type": "tuning",
+      "urgency": "low",
+      "status": "approved",
+      "brief": "Every shop now retains exports for two weeks.",
+      "ask": "Review this item.",
+      "tags": [
+        "daily-export",
+        "tuning"
+      ],
+      "desk_item": null,
+      "review_context": {
+        "batch": 1,
+        "order": 3
+      }
+    },
+    {
+      "id": "guide",
+      "path": "docs/counter-guide.md",
+      "title": "Counter guide",
+      "project": "stockroom",
+      "ask_type": "fill",
+      "urgency": "high",
+      "status": "pending",
+      "brief": "The guide describes the new column order.",
+      "ask": "Review this item.",
+      "tags": [
+        "daily-export",
+        "fill"
+      ],
+      "desk_item": null,
+      "review_context": {
+        "batch": 1,
+        "order": 4
+      }
+    },
+    {
+      "id": "failed-run",
+      "path": "reports/check-run.txt",
+      "title": "Nightly smoke check",
+      "project": "stockroom",
+      "ask_type": "judgment",
+      "urgency": "high",
+      "status": "pending",
+      "brief": "The latest nightly run passed.",
+      "ask": "Review this item.",
+      "tags": [
+        "daily-export",
+        "judgment"
+      ],
+      "desk_item": null,
+      "review_context": {
+        "batch": 1,
+        "order": 5
+      }
+    },
+    {
+      "id": "migration",
+      "path": "migrations/002_count_origin.sql",
+      "title": "Count origin migration",
+      "project": "stockroom",
+      "ask_type": "judgment",
+      "urgency": "medium",
+      "status": "pending",
+      "brief": "All historical observations now carry a known origin.",
+      "ask": "Review this item.",
+      "tags": [
+        "daily-export",
+        "judgment"
+      ],
+      "desk_item": null,
+      "review_context": {
+        "batch": 1,
+        "order": 6
+      }
+    },
+    {
+      "id": "sample",
+      "path": "exports/example.csv",
+      "title": "Example export",
+      "project": "stockroom",
+      "ask_type": "input",
+      "urgency": "medium",
+      "status": "pending",
+      "brief": "The sample is ready to import into handheld devices.",
+      "ask": "Review this item.",
+      "tags": [
+        "daily-export",
+        "input"
+      ],
+      "desk_item": null,
+      "review_context": {
+        "batch": 1,
+        "order": 7
+      }
+    },
+    {
+      "id": "reader",
+      "path": "packaging/reader-contract.md",
+      "title": "Handheld agreement",
+      "project": "stockroom",
+      "ask_type": "judgment",
+      "urgency": "high",
+      "status": "approved",
+      "brief": "The replacement reader is deployed.",
+      "ask": "Review this item.",
+      "tags": [
+        "daily-export",
+        "judgment"
+      ],
+      "desk_item": null,
+      "review_context": {
+        "batch": 1,
+        "order": 8
+      }
+    },
+    {
+      "id": "pilot",
+      "path": "notes/pilot.md",
+      "title": "Stockroom pilot",
+      "project": "stockroom",
+      "ask_type": "judgment",
+      "urgency": "medium",
+      "status": "pending",
+      "brief": "All counters signed off after the full shift.",
+      "ask": "Review this item.",
+      "tags": [
+        "daily-export",
+        "judgment"
+      ],
+      "desk_item": null,
+      "review_context": {
+        "batch": 1,
+        "order": 9
+      }
+    },
+    {
+      "id": "missing",
+      "path": "reports/night-shift.md",
+      "title": "Night-shift report",
+      "project": "stockroom",
+      "ask_type": "input",
+      "urgency": "low",
+      "status": "pending",
+      "brief": "The night shift confirmed the proposed process.",
+      "ask": "Review this item.",
+      "tags": [
+        "daily-export",
+        "input"
+      ],
+      "desk_item": null,
+      "review_context": {
+        "batch": 1,
+        "order": 10
+      }
+    }
+  ]
+}
