@@ -71,3 +71,57 @@ Identical inputs write byte-identical `scores.json`.
 
 `verify` loads `schemas/scores.schema.json`, recomputes the rubric hash, and
 fails when any row was recorded under a different body.
+
+## Compare curator brief refreshes
+
+Run Kettle's `refresh-briefs` command on the disposable stockroom desk through
+your authenticated provider CLI. Each capture starts with a fresh registry,
+desk, and provider session. Use a new output directory for each turn.
+
+```sh
+python -m tools.judge.brief_refresh --provider claude --model sonnet --out review/baseline
+python -m tools.judge.brief_refresh --provider claude --model sonnet \
+  --template path/to/candidate-refresh-briefs.md --out review/candidate
+```
+
+Use `--provider chatgpt --model <codex-model> --effort high` for the Codex CLI.
+For a compatible custom agent, use `--provider cli --command <executable>`
+with a model ID or `--model default` to let the agent choose.
+Use the same provider and model, effort, and local setup for matched turns.
+`--template` substitutes a full refresh template before Kettle assembles the
+prompt. The rest of the turn goes through the normal CLI and provider adapter.
+
+`result.json` separates the Kettle exit status from evidence of a successful
+provider turn and queue write. The capture checks that both fields were
+refreshed on all ten rows, the queue's other data and order are preserved,
+and the staged project and desk file names, bytes, and link targets are
+preserved apart from the queue and Kettle session bookkeeping. Permission bits
+and empty directories fall outside that file check. Keep the captured
+prompts, streams, and snapshots private. Provider logs can include ambient
+tool activity. The scratch desk stages the experiment while the provider's
+own permissions govern other process reads and writes.
+
+Prepare a neutral packet for independent reviewers, with the run key kept
+private until both reviews are recorded.
+
+```sh
+python -m tools.judge.brief_review blind --out review/blind review/baseline review/candidate
+python -m tools.judge.brief_review score --packet review/blind/packet.json \
+  --ratings review/reader-a.json --out review/reader-a-scores.json
+python -m tools.judge verify review/reader-a-scores.json --rubric brief-refresh
+```
+
+Give reviewers `packet.json` with the rubric, source files, and briefs. They
+return one row per sample and an observation for every entry. `twice` is the
+entry's 0–5 Briefs score multiplied by two. `critical` is 1 for a critical
+failure and 0 otherwise. The score command derives each sample's aggregate
+score and writes a standard, rubric-hashed judge file.
+
+```json
+{"ratings": [{"id": "sample-01", "notes": "Summary of the sample's strengths and gaps",
+  "observations": {"export": {"twice": 6, "critical": 0, "evidence": "Names the ordering decision"}}}]}
+```
+
+The example shows one observation. Real ratings include every entry and
+sample in the packet. For multiple providers, compare matched runs within
+each provider before making a cross-provider quality claim.
