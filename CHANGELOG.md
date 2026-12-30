@@ -7,6 +7,14 @@ and Desk schema have their own integer contract versions.
 
 ### Security
 
+- **Vendored DOMPurify updated to 3.4.17** (was 3.2.6). The old version carried 22
+  open advisories on OSV, including GHSA-v8jm-5vwx-cfxm, a moderate-severity XSS
+  published 2026-03-03 and fixed in 3.2.7; Kettle's sanitizer is the boundary between
+  agent-written markdown and the sitting DOM (`index.html` `purifyHtml`). The build
+  comes from the `dompurify@3.4.17` npm tarball with the registry sha512 verified.
+  `marked` stays at 12.0.2 (no open advisories). Both versions are now pinned in
+  `THIRD_PARTY_NOTICES.md`.
+
 - **A registered folder's own agent config no longer runs in Kettle's turns.** A folder
   someone adds may be a clone they haven't read. Live tests found Codex starting an MCP
   server from the folder's `.codex/config.toml` on chat and finish-batch turns, and
@@ -87,6 +95,14 @@ and Desk schema have their own integer contract versions.
 - Add-project copy says **Draft Proposal ✓**, not the retired “finish ✓”.
 - Agent chat paints GFM while the reply is still streaming.
 - New desk files and lineage records are created mode `0600`. Existing files keep their bits.
+
+### Fixed
+
+- **A provider-reported turn failure no longer retires your comments.** When a
+  provider ends a turn with its own error — Claude's `result.is_error`, Grok's
+  `end{error}` — the sweep now records `failed` instead of `done`, and comments
+  typed on queue entries stay in `comments.log` for the next sitting instead of
+  being marked closed.
 
 ### Added
 
