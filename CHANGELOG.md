@@ -7,6 +7,12 @@ and Desk schema have their own integer contract versions.
 
 ### Security
 
+- **Vendored DOMPurify updated to 3.5.3** (was 3.4.17). 3.4.17 has two open advisories,
+  GHSA-hrxw-jjj6-2g2j (high, fixed in 3.5.0) and GHSA-qm7q-q8h9-jg8q (moderate, fixed in
+  3.4.18). Both are bypasses of the `SAFE_FOR_TEMPLATES` option, which Kettle does not
+  set. The build comes from the `dompurify@3.5.3` npm tarball with the registry sha512
+  verified.
+
 - **Vendored DOMPurify updated to 3.4.17** (was 3.2.6). The old version carried 22
   open advisories on OSV, including GHSA-v8jm-5vwx-cfxm, a moderate-severity XSS
   published 2026-03-03 and fixed in 3.2.7; Kettle's sanitizer is the boundary between
